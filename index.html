@@ -460,6 +460,11 @@
       .seg button { font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; }
       .inp input { font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; }
       .queue-head .link { font-family: 'NanumSquare Neo', -apple-system, sans-serif; }
+      /* back to demo: quiet secondary action, not a lime link */
+      #btn-load-demo { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--fill); color: var(--sub); font-family: 'Pretendard Variable', Pretendard, -apple-system, sans-serif; font-size: 13px; font-weight: 500; text-decoration: none; transition: background .15s, color .15s, transform 160ms cubic-bezier(.23,1,.32,1); }
+      #btn-load-demo.hidden { display: none; }
+      #btn-load-demo:active { transform: scale(.97); }
+      @media (hover: hover) and (pointer: fine) { #btn-load-demo:hover { background: var(--fill-hover); color: var(--ink); } }
       .hint-list { list-style: none; padding: 0; display: grid; gap: 4px; }
       .hint-list li { position: relative; padding-left: 12px; }
       .hint-list li[hidden] { display: none; }
