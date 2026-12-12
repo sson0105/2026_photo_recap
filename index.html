@@ -2263,7 +2263,7 @@
       btnLoadDemo.addEventListener('click', () => {
         if (state.isRecording) return;
         // ask once first: this throws away every photo the user added
-        showToast('내 사진이 모두 사라집니다', 'warn', { label: '돌아가기', onClick: backToDemo });
+        showToast('내 사진이 모두 사라집니다', 'warn', { label: '예시로 바꾸기', onClick: backToDemo });
       });
       function backToDemo() {
         if (state.isRecording) return;
