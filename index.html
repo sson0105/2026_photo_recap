@@ -1,0 +1,2765 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0b0b0c" />
+  <title>Infinite Film Zoom-Out Maker</title>
+  <meta name="claude:search" content="사진 여러 장을 올려 한 장 안에 다음 사진이 액자처럼 겹쳐 들어가는 무한 줌아웃(드로스테) 필름 콜라주 영상을 만드는 도구. 토스처럼 밝고 단순한 단계별 화면에서 사진, 텍스트(영문 폰트 7종, 색 4가지), 배경 음악, 움직임과 필름 효과를 고르고 비율을 먼저 고르고, 사진마다 들어갈 위치를 끌어서 정한 뒤 소리가 들어간 WebM/MP4 영상으로 저장한다. 작업은 이 브라우저에 저장돼 다시 열어도 남는다." />
+  <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Cormorant+Garamond:ital,wght@1,400;1,700&family=Space+Mono:wght@400;700&family=Bonbon&family=Bebas+Neue&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    /* VOICE: 토스 앱처럼 친절하고 단순하게 — 한 화면에 한 가지 질문
+       IDEA: 단계별로 묻는 질문형 설정 카드 + 늘 보이는 미리보기
+       PICTURE: 미리보기 캔버스가 주인공, 아래에 큰 재생 버튼
+       COLOUR and TYPE: 아이보리 바탕, 블랙 기본, 포인트 라임(#E3FFAB) 하나 · 나눔스퀘어 네오 · 프리텐다드
+       LAYOUT: 모바일 한 줄 + 하단 고정 저장 버튼 / 넓은 화면은 미리보기 왼쪽 고정 */
+    @font-face { font-family: 'NanumSquare Neo'; font-weight: 300; font-style: normal; font-display: swap; src: url('fonts/NanumSquareNeo-Light.woff2') format('woff2'); }
+    @font-face { font-family: 'NanumSquare Neo'; font-weight: 400; font-style: normal; font-display: swap; src: url('fonts/NanumSquareNeo-Regular.woff2') format('woff2'); }
+    @font-face { font-family: 'NanumSquare Neo'; font-weight: 700; font-style: normal; font-display: swap; src: url('fonts/NanumSquareNeo-Bold.woff2') format('woff2'); }
+    @font-face { font-family: 'NanumSquare Neo'; font-weight: 800; font-style: normal; font-display: swap; src: url('fonts/NanumSquareNeo-ExtraBold.woff2') format('woff2'); }
+    @font-face { font-family: 'NanumSquare Neo'; font-weight: 900; font-style: normal; font-display: swap; src: url('fonts/NanumSquareNeo-Heavy.woff2') format('woff2'); }
+    @font-face {
+      font-family: 'Nimbus Sans';
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+      src: url('https://cdn.jsdelivr.net/npm/urw-core35-fonts@1.1.0/fonts/NimbusSans-Bold.woff2') format('woff2');
+    }
+    :root {
+      color-scheme: dark; /* dark only */
+      --bg: light-dark(#f6f2e9, #0b0b0c);
+      --card: light-dark(#fdfbf6, #1a1a1c);
+      --ink: light-dark(#151412, #f2f2f3);
+      --sub: light-dark(#6d675d, #9e9ea4);
+      --faint: light-dark(#8f897e, #7c7c82);
+      --fill: light-dark(#ece6da, #242427);
+      --fill-hover: light-dark(#e3dccd, #2e2e32);
+      --line: light-dark(#e2dbce, #29292d);
+      --brand: #e3ffab;
+      --blue: light-dark(#151412, #e3ffab); /* lines, rings and focus: black on ivory, lime at night */
+      --blue-soft: #e3ffab;                  /* selected fills */
+      --blue-ink: light-dark(#151412, #e3ffab);
+      --red: #e5484d;
+      --stage: light-dark(#151412, #000000);
+      --shadow: 0 1px 3px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+    }
+    :root[data-theme=light] { color-scheme: dark; }
+    :root[data-theme=dark] { color-scheme: dark; }
+    * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 'NanumSquare Neo', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+    /* PC: light-grey backdrop, the app sits in a 600px dark column */
+    @media (min-width: 640px) { html { background: #e6e6e9; } body { max-width: 600px; margin: 0 auto; min-height: 100vh; box-shadow: 0 0 0 1px rgba(0,0,0,.04), 0 20px 60px rgba(0,0,0,.12); } }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: none; padding: 0; }
+    .hidden { display: none !important; }
+    body.recording .right, body.recording .ctrl, body.recording .step-btn, body.recording .seek, body.recording .mini-play { pointer-events: none; opacity: .4; transition: opacity .2s; }
+    .flex { display: flex; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+
+  <style>
+    .toasts { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
+    .toast { background: rgba(25,31,40,.94); color: #fff; font-size: 15px; font-weight: 500; padding: 13px 20px; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.18); transition: opacity .3s, transform .3s; text-align: center; }
+    .toast.warn::before { content: '!'; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: #ffc342; color: #191f28; font-size: 12px; font-weight: 800; vertical-align: -3px; }
+    .toast.error::before { content: '!'; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: var(--red); color: #fff; font-size: 12px; font-weight: 800; vertical-align: -3px; }
+    .toast.success::before { content: '✓'; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: var(--brand); color: #151412; font-size: 11px; font-weight: 800; vertical-align: -3px; }
+    .toast.out { opacity: 0; transform: translateY(8px); }
+    .toast:has(.toast-act) { pointer-events: auto; display: flex; align-items: center; gap: 14px; padding-right: 12px; }
+    .toast-act { flex: none; color: var(--brand); font-weight: 700; font-size: 15px; padding: 6px 8px; border-radius: 8px; }
+    .toast-act:hover { background: rgba(255,255,255,.08); }
+
+    .top { max-width: 1180px; margin: 0 auto; padding: 22px 20px 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .top { justify-content: center; }
+    .top > div { display: flex; justify-content: center; width: 100%; }
+    .top h1 .logo { display: block; margin: 0 auto; height: 40px; width: auto; max-width: 100%; overflow: visible; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .top h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+    .top p { margin: 2px 0 0; color: var(--sub); font-size: 14px; }
+    .badge { flex: none; font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: var(--blue-soft); color: var(--blue-ink); }
+    .badge.demo { background: var(--card); color: var(--sub); box-shadow: var(--shadow); }
+
+    .wrap { max-width: 600px; margin: 0 auto; padding: 14px 20px calc(80px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    @media not all {
+      .wrap { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: start; padding-bottom: 48px; }
+      .left { position: sticky; top: 16px; }
+    }
+    .card { background: var(--card); border-radius: 24px; padding: 24px 22px; box-shadow: var(--shadow); }
+    .left { display: flex; flex-direction: column; gap: 14px; }
+    .right { display: flex; flex-direction: column; gap: 0; }
+    .right > .card { background: none; box-shadow: none; border-radius: 0; padding: 28px 0; }
+    @media all { .right > .card:first-child { padding-top: 14px; } }
+    .right > .card + .card { border-top: 1px solid var(--line); }
+    @media not all { .right > .card:first-child { padding-top: 4px; } }
+    .q { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35; }
+    .q-sub { margin: 4px 0 0; color: var(--sub); font-size: 15px; }
+    .q-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .step { display: inline-block; margin-bottom: 6px; color: var(--blue); font-size: 14px; font-weight: 700; }
+    .label { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .field { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
+    .field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .val { font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; font-size: 13px; font-weight: 600; color: var(--blue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .text-btn { flex: none; font-size: 14px; font-weight: 700; color: var(--sub); background: var(--fill); padding: 8px 12px; border-radius: 10px; min-height: 36px; }
+    .text-btn:hover { background: var(--fill-hover); }
+    .link { color: var(--blue-ink); font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  </style>
+
+  <div id="toast-container" class="toasts"></div>
+
+  <header class="top">
+    <div>
+      <h1><span class="sr">2026 연말찍산</span><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2346 444"><path fill="#a788fa" fill-rule="evenodd" d="M734 30 L689 69 L686 119 L741 123 L743 95 L758 82 L794 84 L808 99 L806 132 L681 212 L676 303 L852 314 L855 264 L739 257 L737 255 L737 241 L861 161 L865 80 L826 36Z M375 70 L285 87 L251 134 L260 183 L313 173 L309 145 L322 130 L357 124 L374 136 L379 167 L277 273 L293 362 L467 330 L457 280 L344 302 L340 299 L338 287 L439 181 L425 105Z M936 92 L886 136 L875 320 L915 366 L1010 372 L1056 332 L1061 244 L1022 200 L955 196 L938 211 L940 162 L961 143 L1053 149 L1056 99Z M950 244 L989 246 L1004 262 L1001 308 L987 321 L945 319 L931 302 L934 257Z M530 126 L486 166 L479 345 L520 389 L609 393 L653 354 L660 174 L620 130Z M553 175 L590 176 L605 192 L600 331 L586 344 L548 343 L534 328 L539 189Z"/><path fill="#e3ffab" fill-rule="evenodd" d="M1908 4 L1908 199 L1961 200 L1962 4Z M1358 24 L1354 25 L1355 65 L1353 67 L1305 67 L1305 115 L1354 116 L1353 145 L1305 145 L1305 193 L1353 193 L1355 237 L1408 237 L1408 25Z M1881 29 L1793 29 L1793 72 L1810 73 L1810 106 L1794 127 L1773 109 L1766 100 L1766 74 L1768 72 L1783 72 L1783 29 L1695 29 L1695 72 L1723 73 L1723 102 L1678 164 L1692 174 L1693 177 L1660 176 L1660 108 L1609 108 L1609 280 L1660 280 L1660 225 L1707 224 L1707 186 L1712 188 L1715 186 L1748 139 L1772 159 L1759 179 L1793 202 L1854 116 L1854 73 L1881 72Z M1211 43 L1174 54 L1146 83 L1132 131 L1144 174 L1167 199 L1177 207 L1217 217 L1254 206 L1285 174 L1296 130 L1284 86 L1258 57 L1249 52 L1218 43Z M1246 177 L1248 177Z M1254 90 L1256 90Z M1183 89 L1208 111 L1218 87 L1222 112 L1253 90 L1255 91 L1230 123 L1255 135 L1227 138 L1247 175 L1246 177 L1218 151 L1208 173 L1205 147 L1181 157 L1192 137 L1172 126 L1199 124Z M2165 64 L2165 285 L2218 285 L2218 199 L2266 198 L2266 150 L2218 149 L2217 64Z M2085 83 L2032 83 L2032 145 L1967 231 L1969 235 L2005 261 L2016 250 L2085 158Z M1863 126 L1833 152 L1867 190 L1897 163Z M1432 133 L1437 272 L1483 272 L1479 179 L1492 177 L1532 177 L1534 179 L1532 227 L1530 229 L1490 229 L1490 270 L1577 270 L1582 133Z M2099 167 L2062 199 L2113 256 L2150 224Z M1775 217 L1775 266 L1899 266 L1895 342 L1947 342 L1951 282 L1951 217Z M1229 242 L1229 355 L1412 355 L1412 306 L1284 306 L1283 241Z M2042 278 L2043 388 L2221 388 L2220 340 L2097 340 L2095 338 L2096 278Z M1496 293 L1496 333 L1601 334 L1600 347 L1504 348 L1505 439 L1659 439 L1659 398 L1555 397 L1556 384 L1652 383 L1652 293Z"/><path fill="#fff" fill-rule="evenodd" d="M38 89 L51 131 L80 201 L4 271 L80 251 L98 300 L112 352 L118 317 L133 261 L189 262 L219 258 L166 221 L139 206 L169 112 L147 128 L101 171Z M2296 239 L2284 274 L2259 259 L2275 285 L2241 299 L2273 302 L2275 305 L2270 330 L2288 312 L2306 341 L2305 308 L2341 314 L2311 292 L2333 267 L2303 277Z"/></svg></h1>
+    </div>
+    <span id="mode-badge" class="badge demo hidden" aria-hidden="true"></span>
+  </header>
+
+  <main class="wrap">
+
+    <!-- ============ LEFT: Preview ============ -->
+    <style>
+      .stage { position: relative; background: var(--stage); border-radius: 24px; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 16px; min-height: 260px; }
+      .stage canvas { display: block; max-width: 100%; max-height: 58vh; width: auto; height: auto; border-radius: 12px; background: #000; }
+      @media not all { .stage canvas { max-height: 64vh; } }
+      .dock { display: flex; flex-direction: column; gap: 0; }
+      /* Expanded: preview and controls are one dark video-player block */
+      .dock:not(.compact) .stage { border-radius: 24px 24px 0 0; padding-bottom: 10px; }
+      .dock:not(.compact) .player { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "bar bar bar" "slide ctrl time"; align-items: center; column-gap: 10px; row-gap: 6px; padding: 2px 16px 14px; border-radius: 0 0 24px 24px; background: var(--stage); box-shadow: none; color: #fff; }
+      .dock:not(.compact) .ctrl { grid-area: ctrl; justify-self: center; gap: 10px; flex: none; align-items: center; }
+      .dock:not(.compact) .seek { display: contents; font-size: 13px; }
+      .dock:not(.compact) #timeline-scrubber { grid-area: bar; width: 100%; }
+      .dock:not(.compact) #slide-indicator { grid-area: slide; justify-self: start; color: rgba(255,255,255,.7); font-size: 13px; }
+      .dock:not(.compact) #time-indicator { grid-area: time; justify-self: end; color: rgba(255,255,255,.45); font-size: 13px; min-width: 36px; text-align: right; }
+
+      .dock:not(.compact) .play, .dock:not(.compact) .ghost { -webkit-appearance: none; appearance: none; box-sizing: border-box; padding: 0; border: 0; border-radius: 50%; }
+      .dock:not(.compact) .play { flex: 0 0 48px; width: 48px; min-width: 48px; max-width: 48px; height: 48px; min-height: 48px; max-height: 48px; }
+      .dock:not(.compact) .ghost { flex: 0 0 36px; width: 36px; min-width: 36px; max-width: 36px; height: 36px; min-height: 36px; max-height: 36px; }
+      .dock:not(.compact) .play { background: var(--brand); color: #151412; }
+      .dock:not(.compact) .play svg { width: 20px; height: 20px; }
+      .dock:not(.compact) .ghost { background: rgba(255,255,255,.16); color: #fff; }
+      .dock:not(.compact) .ghost svg { width: 14px; height: 14px; }
+      .dock:not(.compact) .ghost { position: relative; }
+      .dock:not(.compact) .ghost::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; } /* 44px tap area */
+      .dock:not(.compact) .ghost:hover { background: rgba(255,255,255,.2); }
+      .dock:not(.compact) #label-play-pause, .dock:not(.compact) .btn-txt, .dock:not(.compact) #btn-restart { display: none; }
+      .dock:not(.compact) input[type=range]::-webkit-slider-runnable-track { background: rgba(255,255,255,.22); }
+      .dock:not(.compact) input[type=range]::-moz-range-track { background: rgba(255,255,255,.22); }
+      .dock:not(.compact) input[type=range]::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -6px; }
+      .dock:not(.compact) input[type=range]::-moz-range-thumb { width: 18px; height: 18px; }
+      .dock:not(.compact) .fold { display: none !important; }
+      .play, .ghost { white-space: nowrap; flex: none; }
+
+      /* Phone: preview + controls travel together. Once you scroll, they shrink
+         into one compact player bar; the preview can also be folded away. */
+      @media all {
+        .left { display: contents; }
+
+        .stage { padding: 10px; min-height: 0; }
+        .stage canvas { max-height: 38vh; border-radius: 10px; }
+
+        /* PIP: once scrolled, the preview floats top-right on its own (no box) */
+        .dock:not(.compact) .player { padding-left: 10px; padding-right: 10px; } /* line up with the video edges */
+        .dock.compact { position: fixed; z-index: 35; right: max(16px, calc((100vw - 600px) / 2 + 16px)); top: calc(12px + env(safe-area-inset-top)); width: var(--pip-w); display: block; padding: 0; background: none; box-shadow: none; animation: pipIn 220ms cubic-bezier(.23,1,.32,1); }
+        @keyframes pipIn { from { opacity: 0; transform: translateY(-10px) scale(.96); } }
+        .dock.compact .stage { width: var(--pip-w); aspect-ratio: var(--pip-ar); min-height: 0; padding: 0; border-radius: 14px; background: #000; overflow: hidden; cursor: pointer; box-shadow: 0 12px 30px rgba(0,0,0,.32), 0 0 0 1px rgba(255,255,255,.08); transition: transform 160ms cubic-bezier(.23,1,.32,1); }
+        .dock.compact .stage:active { transform: scale(.97); }
+        .dock.compact .stage canvas { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; border-radius: 0; }
+        .dock.compact .pill { display: none !important; }
+        .dock.compact .player { display: contents; }
+        .dock.compact .seek, .dock.compact #btn-restart, .dock.compact .step-btn { display: none; }
+        .dock.compact .ctrl { display: contents; }
+        .dock.compact #btn-play-pause { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 40px; height: 40px; min-width: 40px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; pointer-events: none; transition: opacity 160ms ease-out; }
+        .dock.compact #btn-play-pause svg { width: 16px; height: 16px; }
+        .dock.compact #label-play-pause, .dock.compact .btn-txt { display: none; }
+        .dock.compact.playing #btn-play-pause { opacity: 0; }
+        .dock.compact #btn-fold { display: grid; place-items: center; position: absolute; top: 6px; right: 6px; z-index: 3; -webkit-appearance: none; appearance: none; width: 26px; height: 26px; min-width: 26px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; }
+        .dock.compact #btn-fold svg { width: 14px; height: 14px; }
+        .pip-bar { display: none; }
+        .dock.compact .pip-bar { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.18); z-index: 2; }
+        .dock.compact .pip-bar i { display: block; height: 100%; width: 0; background: #a788fa; }
+        .fold .ic-unfold, .dock.folded .fold .ic-fold { display: none; }
+        .dock.folded .fold .ic-unfold { display: block; }
+        /* folded: just a round button to bring the preview back */
+        .dock.compact.folded { width: auto; }
+        .dock.compact.folded .stage, .dock.compact.folded #btn-play-pause { display: none; }
+        .dock.compact.folded #btn-fold { position: static; width: 52px; height: 52px; min-width: 52px; background: var(--ink); color: var(--card); box-shadow: 0 8px 22px rgba(0,0,0,.28); }
+        .dock.compact.folded #btn-fold svg { width: 22px; height: 22px; }
+      }
+      .mini-play { display: none !important; }
+      .mini-play-old { position: absolute; right: 12px; bottom: 12px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.92); color: #191f28; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0,0,0,.3); transition: transform .1s; }
+      .mini-play:active { transform: scale(.92); }
+      .mini-play svg { width: 18px; height: 18px; fill: currentColor; }
+      .mini-play .ic-pause, .mini-play.playing .ic-play { display: none; }
+      .mini-play.playing .ic-pause { display: block; }
+      @media not all { .mini-play { display: none; } }
+      .pill { position: absolute; top: 14px; align-items: center; gap: 6px; color: #fff; font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 999px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+      .pill.rec { left: 14px; background: rgba(240,68,82,.92); display: flex; }
+      .pill.music { right: 14px; max-width: 58%; background: rgba(0,0,0,.6); }
+      .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; flex: none; animation: blink 1.2s infinite; }
+      .pill.music .dot { background: #4ade80; }
+      .pill .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      @keyframes blink { 50% { opacity: .3; } }
+
+      .player { display: flex; flex-direction: column; gap: 16px; }
+      .seek { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--sub); font-variant-numeric: tabular-nums; }
+      .seek span { white-space: nowrap; min-width: 44px; }
+      .seek span:last-child { text-align: right; }
+      .ctrl { display: flex; align-items: center; justify-content: center; gap: 12px; }
+      .play { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 26px; border-radius: 16px; background: var(--ink); color: var(--card); font-size: 16px; font-weight: 800; transition: transform .1s; }
+      .play svg { width: 18px; height: 18px; fill: currentColor; }
+      .play:active, .ghost:active, .cta:active { transform: scale(.97); }
+      .ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 52px; padding: 0 20px; border-radius: 16px; background: var(--fill); color: var(--ink); font-size: 16px; font-weight: 700; transition: transform .1s; }
+      .ghost:hover { background: var(--fill-hover); }
+      .ghost svg { width: 18px; height: 18px; }
+
+      .cta { width: 100%; height: 56px; border-radius: 16px; background: light-dark(#151412, #e3ffab); color: light-dark(#e3ffab, #151412); font-size: 17px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform .1s, background .15s; }
+      .cta:hover { opacity: .9; }
+      .cta:disabled { opacity: .45; cursor: not-allowed; }
+      .cta svg { width: 20px; height: 20px; }
+      .cta-bar { margin-top: 2px; }
+      @media all {
+        .cta-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; margin: 0 auto; max-width: 600px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--bg) 28%); }
+      }
+      .cta-note { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--faint); }
+      @media all { .cta-note { display: none; } }
+
+      .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--fill); border-radius: 14px; padding: 4px; gap: 4px; }
+      .seg button { min-height: 40px; border-radius: 10px; font-size: 15px; font-weight: 500; color: var(--sub); transition: background .15s, color .15s; padding: 0 6px; }
+      .seg button.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+      .ratio-seg { background: var(--fill); }
+      .ratio-seg button { font-variant-numeric: tabular-nums; }
+      /* digits only: trim the line box to the cap height so the numbers sit in the true centre (no-op in older browsers) */
+      .ratio-seg button, #fps-buttons button { text-box: trim-both cap alphabetic; } /* digits sit high in Pretendard: nudge to optical centre */
+      .seg-tall button { min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 17px; font-weight: 700; }
+      .seg-tall small { font-size: 13px; font-weight: 500; color: var(--faint); }
+      .seg-tall button.on small { color: var(--blue-ink); }
+    </style>
+
+    <section class="left">
+      <div class="seg ratio-seg" id="aspect-buttons" role="group" aria-label="화면 비율">
+        <button data-ratio="9:16" class="ratio-btn">9:16</button>
+        <button data-ratio="3:4" class="ratio-btn">3:4</button>
+        <button data-ratio="4:3" class="ratio-btn on">4:3</button>
+        <button data-ratio="1:1" class="ratio-btn">1:1</button>
+      </div>
+      <div id="dock-slot" class="dock-slot">
+      <div id="dock" class="dock">
+      <div class="stage">
+        <canvas id="preview-canvas"></canvas>
+        <div class="pip-bar" aria-hidden="true"><i id="pip-progress"></i></div>
+        <div id="recording-overlay" class="pill rec hidden">
+          <span class="dot"></span>
+          <span id="recording-status-text" class="t">녹화 중... 0%</span>
+        </div>
+        <button id="mini-play" class="mini-play" aria-label="재생 / 일시정지">
+          <svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <svg class="ic-pause" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+        <div id="music-pill" class="pill music hidden">
+          <span class="dot"></span>
+          <span id="music-pill-text" class="t">음악 재생 중</span>
+        </div>
+      </div>
+
+      <div class="card player">
+        <div class="seek">
+          <span id="slide-indicator">1 / 5</span>
+          <input id="timeline-scrubber" type="range" min="0" max="1000" value="0" aria-label="재생 위치" />
+          <span id="time-indicator">0.0s</span>
+        </div>
+        <div class="ctrl">
+          <button id="btn-prev" class="ghost step-btn" title="이전 사진" aria-label="이전 사진"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 6.2v11.6a1 1 0 0 1-1.55.83L9.2 12.83a1 1 0 0 1 0-1.66l8.25-5.8A1 1 0 0 1 19 6.2z"/></svg></button>
+          <button id="btn-play-pause" class="play" aria-label="재생 / 일시정지">
+            <svg id="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="icon-pause" class="hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            <span id="label-play-pause">재생</span>
+          </button>
+          <button id="btn-next" class="ghost step-btn" title="다음 사진" aria-label="다음 사진"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="16.4" y="5" width="2.6" height="14" rx="1"/><path d="M5 6.2v11.6a1 1 0 0 0 1.55.83l8.25-5.8a1 1 0 0 0 0-1.66L6.55 5.37A1 1 0 0 0 5 6.2z"/></svg></button>
+          <button id="btn-restart" class="ghost" title="처음부터 다시 보기" aria-label="처음부터 다시 보기">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 6.2v11.6a1 1 0 0 1-1.55.83L9.2 12.83a1 1 0 0 1 0-1.66l8.25-5.8A1 1 0 0 1 19 6.2z"/></svg>
+            <span class="btn-txt">처음으로</span>
+          </button>
+          <button id="btn-fold" class="ghost fold" aria-pressed="false" title="미리보기 접기">
+            <svg class="ic-fold" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 12h12"/></svg>
+            <svg class="ic-unfold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4-2.5z" fill="currentColor" stroke="none"/></svg>
+          </button>
+        </div>
+      </div>
+      </div>
+      </div>
+
+      <div class="cta-bar">
+        <button id="btn-export" class="cta">
+          <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          <span id="export-btn-label">영상으로 저장하기</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ RIGHT: Steps ============ -->
+    <style>
+      .drop { display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 18px; border-radius: 18px; background: var(--fill); cursor: pointer; transition: background .15s, box-shadow .15s; }
+      .drop:hover { background: var(--fill-hover); }
+      .drop.drag { background: color-mix(in srgb, var(--brand) 45%, var(--fill)); box-shadow: inset 0 0 0 2px var(--blue); }
+      .drop .ic { flex: none; width: 44px; height: 44px; border-radius: 14px; background: var(--brand); color: #151412; display: grid; place-items: center; }
+      .drop .ic svg { width: 22px; height: 22px; }
+      .drop b { display: block; font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .drop small { display: block; margin-top: 2px; font-size: 14px; color: var(--sub); }
+      .drop small:empty { display: none; }
+
+      .queue-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--sub); }
+      .qh-right { display: flex; align-items: center; gap: 12px; }
+      .qh-right:not(:has(> :not(.hidden))) { display: none; }
+      .pill-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 11px; border-radius: 10px; background: var(--fill); color: var(--sub); font-size: 13px; font-weight: 700; transition: transform .1s, background .15s, color .15s; }
+      .pill-btn:hover { background: var(--fill-hover); color: var(--ink); }
+      .pill-btn:active { transform: scale(.96); }
+      .pill-btn svg { width: 14px; height: 14px; }
+      :root { --tw: 112px; --th: 84px; --pip-w: 196px; --pip-ar: 4 / 3; }
+      /* PIP follows the chosen ratio; long side capped so tall ratios don't swallow the screen */
+      :root[data-ratio="9:16"] { --pip-w: 120px; --pip-ar: 9 / 16; }
+      :root[data-ratio="3:4"] { --pip-w: 150px; --pip-ar: 3 / 4; }
+      :root[data-ratio="1:1"] { --pip-w: 170px; --pip-ar: 1 / 1; }
+      :root[data-ratio="9:16"] { --tw: 72px; --th: 128px; }
+      :root[data-ratio="3:4"] { --tw: 84px; --th: 112px; }
+      :root[data-ratio="1:1"] { --tw: 96px; --th: 96px; }
+      .add-box, .ph, .ph-img, .add-tile, .ph-link { transition-property: width, height, top, transform, box-shadow, background, border-color; transition-duration: 200ms; transition-timing-function: cubic-bezier(.23,1,.32,1); }
+      .queue-row { display: flex; gap: 10px; overflow-x: auto; padding: 12px 2px 6px; scrollbar-width: none; scroll-snap-type: x proximity; }
+      .queue-row::-webkit-scrollbar { display: none; }
+      .queue-items { display: flex; gap: 42px; }
+      .add-tile { margin-right: 4px; }
+      .add-tile { flex: none; width: var(--tw); display: flex; flex-direction: column; align-items: center; cursor: pointer; scroll-snap-align: start; }
+      .add-box { width: var(--tw); height: var(--th); border-radius: 14px; background: var(--fill); border: 1px dashed rgba(255,255,255,.16); display: grid; place-items: center; color: var(--ink); transition: background .15s, border-color .15s; }
+      .add-box svg { width: 28px; height: 28px; }
+      .add-tile:hover .add-box { background: var(--fill-hover); }
+      .add-txt { display: none; }
+      .queue-row.is-demo .add-txt { display: grid; }
+      .ph-demo { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; font-weight: 700; }
+      .queue-head:has(#photo-count-label:empty):has(#btn-load-demo.hidden) { display: none; }
+      /* no header above the photos: pull the row up so player → photos is a single 24px gap */
+      .card:has(> .queue-head #photo-count-label:empty):has(#btn-load-demo.hidden) { padding-top: 0; }
+      .card:has(> .queue-head #photo-count-label:empty):has(#btn-load-demo.hidden) .queue-row { padding-top: 10px; }
+      .demo-note { flex: 1; display: flex; align-items: center; gap: 8px; padding: 11px 14px; border-radius: 12px; background: var(--fill); color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.4; }
+      .demo-note::before { content: ''; flex: none; width: 16px; height: 16px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Cpath%20fill%3D%22%23a788fa%22%20fill-rule%3D%22evenodd%22%20d%3D%22M256%2013a243%20243%200%201%200%200%20486a243%20243%200%201%200%200-486z%20M232%20118h48c11.5%200%2020%209.6%2019%2021l-11%20130c-.8%209.7-8.9%2017-18.6%2017h-28.8c-9.7%200-17.8-7.3-18.6-17l-11-130c-1-11.4%207.5-21%2019-21z%20M256%20331a31%2031%200%201%200%200%2062a31%2031%200%201%200%200-62z%22/%3E%3C/svg%3E") center / contain no-repeat; }
+      .queue-head:has(.demo-note) { margin-bottom: 2px; }
+      .add-tile.drag .add-box { background: var(--brand); border-color: #151412; color: #151412; }
+      .add-txt { margin-top: 6px; height: 22px; place-items: center; font-size: 12px; font-weight: 700; color: var(--ink); }
+      .queue { display: flex; gap: 10px; overflow-x: auto; padding: 12px 2px 6px; scroll-snap-type: x proximity; }
+      .ph { flex: none; width: var(--tw); scroll-snap-align: start; }
+      .ph-img { position: relative; width: var(--tw); height: var(--th); border-radius: 14px; overflow: hidden; background: var(--fill); }
+      .ph-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .queue-row { padding-left: 6px !important; padding-right: 6px !important; margin: 0 -6px; scroll-padding: 0 6px; }
+      .ph-img { transition: transform 160ms cubic-bezier(.23,1,.32,1), box-shadow 160ms ease-out; }
+      .ph-img:active { transform: scale(.97); }
+      .ph.sel .ph-img { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+      .ph-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--fill); }
+      .pa-label { font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+      .pa-label small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); white-space: normal; }
+      .pa-btns { display: flex; gap: 6px; flex: none; }
+      .pa-btn { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--card); color: var(--ink); font-size: 14px; font-weight: 700; transition: transform 160ms cubic-bezier(.23,1,.32,1); }
+      .pa-btn:active { transform: scale(.97); }
+      .pa-btn.danger { color: var(--red); }
+      #ph-actions-wrap + .hint { margin-top: 8px; }
+      .ph-actions { display: block; margin-top: 8px; padding: 0; background: none; }
+      .ph-actions .pa-label { display: none; }
+      .ph-actions .pa-btns { display: block; }
+      .ph-actions .pa-btn { width: 100%; height: 48px; border-radius: 12px; background: var(--fill); font-size: 15px; }
+      @media (hover: hover) and (pointer: fine) { .ph-actions .pa-btn:hover { background: var(--fill-hover); } }
+      #ph-actions-wrap { transition: grid-template-rows 200ms cubic-bezier(.23,1,.32,1), opacity 160ms ease-out; }
+      .ph { position: relative; }
+      .ph-link { position: absolute; z-index: 2; top: calc(var(--th) / 2 - 15px); right: -36px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(0,0,0,.12); transition: transform 160ms cubic-bezier(.23,1,.32,1), background .15s; }
+      .ph-link svg { width: 16px; height: 16px; }
+      .ph-link:active { transform: scale(.92); }
+      @media (hover: hover) and (pointer: fine) { .ph-link:hover { background: var(--brand); color: #151412; } }
+      .ph-ghost .ph-link, .queue-items.reordering .ph-link { visibility: hidden; }
+      .ph-pos { position: absolute; right: 6px; bottom: 6px; width: 24px; height: 24px; border-radius: 8px; background: rgba(0,0,0,.55); color: #fff; display: grid; place-items: center; pointer-events: none; }
+      .ph-pos svg { width: 14px; height: 14px; }
+      .ph-img[role=button] { cursor: pointer; }
+      .ph-img:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+      .ph-no { position: absolute; left: 6px; top: 6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 7px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+      .ph-del { position: absolute; right: 5px; top: 5px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; display: grid; place-items: center; }
+      .ph-del:hover { background: var(--red); }
+      .ph-bar { display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 6px; min-height: 30px; }
+      .ph { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      .ph-img { cursor: grab; }
+      .ph img { -webkit-user-drag: none; }
+      .ph.ph-dragging { opacity: .25; }
+      .ph.ph-dragging .ph-img { box-shadow: inset 0 0 0 2px var(--ink); }
+      .ph-ghost { position: fixed; z-index: 90; margin: 0; pointer-events: none; transform: scale(1.06) rotate(-2deg); filter: drop-shadow(0 12px 24px rgba(0,0,0,.3)); cursor: grabbing; }
+      .ph-ghost .ph-bar { visibility: hidden; }
+      .ph-bar button { height: 30px; min-width: 24px; border-radius: 8px; color: var(--sub); font-size: 11px; white-space: nowrap; flex: none; }
+      .ph-bar button:hover:not(:disabled) { background: var(--fill); color: var(--ink); }
+      .ph-bar button:disabled { opacity: .25; cursor: default; }
+      .ph-bar .place { padding: 0 7px; background: var(--brand); color: #151412; font-size: 12px; font-weight: 700; }
+      .ph-bar .place:hover { background: var(--brand) !important; color: #151412 !important; filter: brightness(.96); }
+      .tip { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--fill); color: var(--sub); font-size: 14px; line-height: 1.5; }
+      .tip b { color: var(--ink); font-weight: 700; }
+
+      .inputs { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+      .inp { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--sub); }
+      .inp input { width: 100%; height: 52px; border-radius: 14px; border: 0; background: var(--fill); padding: 0 16px; font-size: 16px; color: var(--ink); outline: none; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .15s; }
+      .inp input:focus { box-shadow: inset 0 0 0 2px var(--blue); }
+
+      .chips { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: 0 -20px; padding: 4px 20px 6px; scroll-padding: 0 20px; }
+      .chips::-webkit-scrollbar { display: none; }
+      .chips .chip { flex: none; scroll-snap-align: start; min-height: 44px; border-radius: 999px; padding: 0 18px; }
+      .chip { min-height: 52px; border-radius: 14px; background: var(--fill); color: var(--ink); font-size: 16px; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .15s, box-shadow .15s; }
+      .chip:hover { background: var(--fill-hover); }
+      .chip.on { background: var(--brand); box-shadow: none; color: #151412; }
+
+      .swatches { display: flex; gap: 6px; flex-wrap: wrap; padding: 4px; margin: -4px; }
+      .sw { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
+      .sw i { display: block; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); transition: box-shadow .15s; }
+      .sw.on i { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--blue); }
+      .sw:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; }
+
+      .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: 16px; font-weight: 500; cursor: pointer; }
+      .switch-row + .switch-row { border-top: 1px solid var(--line); }
+      .fx-group { gap: 2px; }
+      .fx-group > .q { margin-bottom: 6px; }
+      .divider + .fx-group { margin-top: 28px; }
+      .divider:has(+ .fx-group) { margin-top: 28px; }
+      .field[hidden] { display: none; }
+      .fx-list .switch-row { min-height: 48px; font-size: 15px; font-weight: 500; }
+      .fx-list .switch-row + .switch-row { border-top: 0; }
+      .switch-row small { display: block; font-size: 14px; color: var(--sub); font-weight: 400; }
+      .switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 50px; height: 30px; border-radius: 999px; background: light-dark(#d1d6db, #44444c); cursor: pointer; transition: background .2s; margin: 0; }
+      .switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .2s; }
+      .switch:checked { background: light-dark(#151412, #e3ffab); }
+      .switch:checked::after { background: light-dark(#e3ffab, #151412); }
+      .switch:checked::after { transform: translateX(20px); }
+      .switch:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+      input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; margin: 0; }
+      input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: var(--fill-hover); }
+      input[type=range]::-moz-range-track { height: 6px; border-radius: 999px; background: var(--fill-hover); }
+      input[type=range]::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--ink); }
+      input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25), 0 0 0 1px rgba(0,0,0,.04); }
+      input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+      input[type=range]:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; border-radius: 8px; }
+
+      .mono { font-variant-numeric: tabular-nums; }
+      .hint { margin: -2px 0 0; font-size: 13px; line-height: 1.4; color: var(--faint); }
+      /* sub text (helper lines, captions, counts) in Pretendard */
+      .hint, .q-sub, .drop small, .queue-head, .inp, .notes, .seek, .add-txt, .ph-bar .place, .ph-no, .ph-actions, .ph-demo {
+        font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+      }
+      .seg button { font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; }
+      .inp input { font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; }
+      .queue-head .link { font-family: 'NanumSquare Neo', -apple-system, sans-serif; }
+      .hint-list { list-style: none; padding: 0; display: grid; gap: 4px; }
+      .hint-list li { position: relative; padding-left: 12px; }
+      .hint-list li[hidden] { display: none; }
+      .hint-list li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 3px; height: 3px; border-radius: 50%; background: currentColor; }
+      .collapse { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .25s ease, opacity .2s; }
+      .collapse > .collapse-in { overflow: hidden; min-height: 0; }
+      .collapse.closed { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
+      .collapse:not(.closed) > .collapse-in { overflow: visible; }
+      /* Phone: sideways scrollers run edge to edge of the screen */
+      @media all {
+        .chips { margin: 0 -20px !important; padding-left: 20px !important; padding-right: 20px !important; scroll-padding: 0 20px !important; }
+        .queue-row { margin: 0 -20px !important; padding-left: 20px !important; padding-right: 20px !important; scroll-padding: 0 20px !important; }
+      }
+      .divider { height: 1px; background: var(--line); margin: 22px 0 0; }
+    </style>
+
+    <section class="right">
+
+      <!-- Step 2: Photos -->
+      <div class="card">
+        <div class="queue-head" id="queue-head">
+          <span id="photo-count-label"></span>
+          <div class="qh-right">
+            <button id="btn-load-demo" class="link hidden">예시로 돌아가기</button>
+
+          </div>
+        </div>
+        <div id="queue-row" class="queue-row">
+          <label id="drop-zone" class="add-tile" title="사진 추가">
+            <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" />
+            <span class="add-box"><svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg></span>
+            <span class="add-txt">내 사진</span>
+          </label>
+          <div id="photo-queue" class="queue-items"></div>
+        </div>
+        <div id="ph-actions-wrap" class="collapse closed" aria-hidden="true"><div class="collapse-in">
+          <div class="ph-actions">
+            <span id="ph-sel-label" class="pa-label">1번 사진</span>
+            <div class="pa-btns">
+              <button id="pa-delete" class="pa-btn danger">삭제</button>
+            </div>
+          </div>
+        </div></div>
+        <ul class="hint hint-list">
+          <li id="demo-tip">예시 사진은 내 사진을 넣으면 바로 바뀝니다</li>
+          <li>사진 사이 버튼으로 사진의 위치를 바꿀 수 있습니다</li>
+          <li>사진을 길게 눌러 끌면 순서를 바꿀 수 있습니다</li>
+        </ul>
+      </div>
+
+      <!-- Step 2: Text -->
+      <div class="card">
+        <div class="q-row">
+          <div>
+            <h2 class="q">텍스트</h2>
+          </div>
+          <input id="toggle-text" type="checkbox" checked class="switch" aria-label="텍스트 표시" />
+        </div>
+
+        <div id="text-sub" class="collapse"><div class="collapse-in">
+        <div class="field">
+          <div class="inputs">
+            <label class="inp">왼쪽
+              <input id="input-left-text" type="text" value="my 2026" placeholder="my 2026" />
+            </label>
+            <label class="inp">오른쪽
+              <input id="input-right-text" type="text" value="in pictures" placeholder="in pictures" />
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label">폰트</span>
+          <div class="chips" id="font-buttons"></div>
+          <p class="hint">폰트는 영문에만 적용됩니다</p>
+        </div>
+
+        <div class="field">
+          <span class="label">크기</span>
+          <div class="seg" id="size-buttons">
+            <button data-size="s" class="size-btn">작게</button>
+            <button data-size="m" class="size-btn on">보통</button>
+            <button data-size="l" class="size-btn">크게</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label">텍스트 색</span>
+          <div class="swatches" id="color-buttons"></div>
+        </div>
+        </div></div>
+      </div>
+
+      <!-- Step 3: Music -->
+      <div class="card">
+        <div class="q-row">
+          <div>
+            <h2 class="q">음악</h2>
+          </div>
+          <button id="btn-music-remove" class="text-btn hidden">빼기</button>
+        </div>
+
+        <label id="music-drop" class="drop">
+          <input id="music-input" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" class="hidden" />
+          <span class="ic"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18V5l12-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zm12-2a3 3 0 11-6 0 3 3 0 016 0z"/></svg></span>
+          <span style="min-width:0">
+            <b id="music-name">음악 파일 고르기</b>
+            <small id="music-meta"></small>
+          </span>
+        </label>
+        <p class="hint" style="margin-top:10px">파일이 없으면 스토리에서 음악을 넣어도 됩니다</p>
+
+        <div id="music-controls" class="hidden" style="flex-direction:column">
+          <div class="field">
+            <div class="field-head"><span class="label">곡 시작 지점</span><span id="music-offset-value" class="val">0:00</span></div>
+            <input id="slider-music-offset" type="range" min="0" max="0" step="0.1" value="0" aria-label="곡 시작 지점" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span class="label">볼륨</span><span id="music-volume-value" class="val">80%</span></div>
+            <input id="slider-music-volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="볼륨" />
+          </div>
+          <div class="divider"></div>
+          <label class="switch-row" style="margin-top:8px">
+            <span>끝날 때 소리 줄이기</span>
+            <input id="toggle-music-fade" type="checkbox" checked class="switch" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Step 4: Motion & film -->
+      <div class="card">
+        <h2 class="q">움직임</h2>
+
+        <div class="field">
+          <div class="field-head"><span class="label">사진 한 장 넘어가는 시간</span><span id="duration-value" class="val">1.5초</span></div>
+          <input id="slider-duration" type="range" min="0.6" max="3.0" step="0.1" value="1.5" aria-label="사진당 전환 시간" />
+        </div>
+
+        <div class="field">
+          <span class="label">줌 방식</span>
+          <div class="seg">
+            <button data-motion="rhythmic" class="motion-btn on">리드미컬</button>
+            <button data-motion="steady" class="motion-btn">일정하게</button>
+            <button data-motion="smooth" class="motion-btn">부드럽게</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label">프레임</span>
+          <div class="seg" id="fps-buttons">
+            <button data-fps="4" class="fps-btn mono">4</button>
+            <button data-fps="6" class="fps-btn mono on">6</button>
+            <button data-fps="8" class="fps-btn mono">8</button>
+            <button data-fps="12" class="fps-btn mono">12</button>
+          </div>
+          <p class="hint">작을수록 스탑모션처럼 툭툭 끊깁니다</p>
+        </div>
+
+        <div class="divider"></div>
+        <div class="field fx-group">
+          <h2 class="q">필름 효과</h2>
+          <div class="fx-list">
+          <label class="switch-row">
+            <span>떨림</span>
+            <input id="toggle-jitter" type="checkbox" checked class="switch" />
+          </label>
+          <label class="switch-row">
+            <span>그레인</span>
+            <input id="toggle-grain" type="checkbox" checked class="switch" />
+          </label>
+          <label class="switch-row">
+            <span>빈티지 색감</span>
+            <input id="toggle-vintage" type="checkbox" checked class="switch" />
+          </label>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Export confirm sheet -->
+  <div id="export-modal" class="sheet-bg hidden">
+    <div class="sheet" role="dialog" aria-labelledby="export-title">
+      <div>
+        <h3 id="export-title" class="q">영상 저장</h3>
+        <p id="export-time" class="q-sub">약 10초 걸립니다</p>
+      </div>
+      <ul class="notes">
+        <li id="export-music">음악 없이 저장됩니다</li>
+        <li><b>녹화 중에는 화면을 켜두십시오</b></li>
+      </ul>
+      <div class="btn-row">
+        <button id="export-cancel" class="ghost">취소</button>
+        <button id="export-start" class="cta">저장 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Placement sheet -->
+  <style>
+    .sheet-bg { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.5); align-items: flex-end; justify-content: center; }
+    @media (min-width: 720px) { .sheet-bg { align-items: center; padding: 20px; } }
+    .sheet { width: 100%; max-width: 640px; max-height: 100dvh; overflow-y: auto; background: var(--card); border-radius: 24px 24px 0 0; padding: 26px 22px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; animation: up .25s ease-out; }
+    @media (min-width: 720px) { .sheet { border-radius: 24px; padding-bottom: 22px; } }
+    @keyframes up { from { transform: translateY(24px); opacity: 0; } }
+    .notes { margin: 0; padding: 16px 18px; list-style: none; border-radius: 16px; background: var(--fill); display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: var(--sub); line-height: 1.5; }
+    .notes li { position: relative; padding-left: 16px; }
+    .notes li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--faint); }
+    .notes b { color: var(--ink); font-weight: 700; }
+    .btn-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: 10px; }
+    .btn-row .ghost { height: 56px; }
+    .place-stage { position: relative; width: 100%; margin: 0 auto; overflow: hidden; border-radius: 16px; background: #000; user-select: none; -webkit-user-select: none; touch-action: none; }
+    .place-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+    .place-box { position: absolute; overflow: hidden; cursor: grab; box-shadow: 0 0 0 3px #fff, 0 8px 24px rgba(0,0,0,.5); border-radius: 2px; }
+    .place-box:active { cursor: grabbing; }
+    .place-box img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  </style>
+  <div id="place-modal" class="sheet-bg hidden">
+    <div class="sheet" role="dialog" aria-labelledby="place-title">
+      <div>
+        <h3 id="place-title" class="q">사진 위치</h3>
+        <p id="place-desc" class="q-sub">끌거나 눌러서 옮깁니다</p>
+      </div>
+      <div id="place-stage" class="place-stage">
+        <img id="place-bg" alt="" draggable="false" />
+        <div id="place-box" class="place-box">
+          <img id="place-inner" alt="" draggable="false" />
+        </div>
+      </div>
+      <div class="field" style="margin-top:0">
+        <div class="field-head"><span class="label">크기</span><span id="place-size-value" class="val">27%</span></div>
+        <input id="place-size" type="range" min="0.18" max="0.45" step="0.01" value="0.27" aria-label="작은 사진 크기" />
+      </div>
+      <button id="place-close" class="cta">확인</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Infinite Film Zoom-Out Maker
+     * Mathematically accurate recursive Droste / Picture-in-Picture zoom-out engine
+     * using HTML5 Canvas & MediaRecorder.
+     */
+    (function () {
+      // =========================================================================
+      // 1. State & Configuration
+      // =========================================================================
+      const ASPECT_PRESETS = {
+        '4:3': { width: 960, height: 720 },
+        '9:16': { width: 720, height: 1280 },
+        '3:4': { width: 810, height: 1080 },
+        '1:1': { width: 900, height: 900 },
+      };
+
+      // Quadrant presets with safe margins so nested frames never clip edges awkwardly
+      const QUADRANT_PRESETS = [
+        { x: 0.63, y: 0.10, s: 0.27 }, // Top-Right
+        { x: 0.10, y: 0.62, s: 0.27 }, // Bottom-Left
+        { x: 0.10, y: 0.11, s: 0.27 }, // Top-Left
+        { x: 0.62, y: 0.61, s: 0.27 }, // Bottom-Right
+      ];
+
+      // Overlay text font presets
+      const FONT_PRESETS = [
+        { key: 'helvetica', label: 'Helvetica', style: '', weight: 700, family: '"Helvetica Neue", Inter, -apple-system, sans-serif', scale: 1 },
+        { key: 'nimbus', label: 'Nimbus Sans Bold', style: '', weight: 700, family: '"Nimbus Sans", "Helvetica Neue", Arial, sans-serif', scale: 1, tracking: -0.05, bleed: true },
+        { key: 'cormorant', label: 'Cormorant Italic', style: 'italic', weight: 700, family: '"Cormorant Garamond", serif', scale: 1.2 },
+        { key: 'chakra', label: 'Chakra Petch', style: '', weight: 700, family: '"Chakra Petch", sans-serif', scale: 1 },
+        { key: 'bebas', label: 'Bebas Neue', style: '', weight: 400, family: '"Bebas Neue", sans-serif', scale: 1.3 },
+        { key: 'mono', label: 'Space Mono', style: '', weight: 700, family: '"Space Mono", monospace', scale: 0.85 },
+        { key: 'bonbon', label: 'Bonbon', style: '', weight: 400, family: 'Bonbon, cursive', scale: 1.25, thicken: 0.015 },
+      ];
+
+      // Overlay text color presets
+      const COLOR_PRESETS = [
+        { key: '#ffffff', label: '흰색' },
+        { key: '#dcfb7c', label: '라임' },
+        { key: '#93ecf6', label: '하늘' },
+        { key: '#ea74e2', label: '핑크' },
+      ];
+
+      const state = {
+        photos: [], // Array of { id, name, img (HTMLImageElement or HTMLCanvasElement), thumbUrl, nestRect: {x, y, s} }
+        isDemo: true,
+        aspectRatio: '4:3',
+        isPlaying: false,
+        isRecording: false,
+        durationPerSlide: 1.5, // seconds
+        motionStyle: 'rhythmic', // 'rhythmic' | 'steady' | 'smooth'
+        stopMotionFps: 6, // 4, 6, 8, 12, 60
+        showText: true,
+        fontKey: 'helvetica',
+        textColor: '#ffffff',
+        textSize: 'm',
+        leftText: 'my 2026',
+        rightText: 'in pictures',
+        filmJitter: true,
+        filmGrain: true,
+        vintageTone: true,
+        elapsed: 0, // seconds
+        lastTimestamp: 0,
+        lastStepIndex: -1,
+      };
+
+      // DOM Elements
+      const canvas = document.getElementById('preview-canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const scrubber = document.getElementById('timeline-scrubber');
+      const pipProgress = document.getElementById('pip-progress');
+      const slideIndicator = document.getElementById('slide-indicator');
+      const timeIndicator = document.getElementById('time-indicator');
+      const btnPlayPause = document.getElementById('btn-play-pause');
+      const iconPlay = document.getElementById('icon-play');
+      const iconPause = document.getElementById('icon-pause');
+      const labelPlayPause = document.getElementById('label-play-pause');
+      const btnRestart = document.getElementById('btn-restart');
+      const btnExport = document.getElementById('btn-export');
+      const exportBtnLabel = document.getElementById('export-btn-label');
+      const recordingOverlay = document.getElementById('recording-overlay');
+      const recordingStatusText = document.getElementById('recording-status-text');
+      const photoQueueEl = document.getElementById('photo-queue');
+      const photoCountLabel = document.getElementById('photo-count-label');
+      const modeBadge = document.getElementById('mode-badge');
+      const btnLoadDemo = document.getElementById('btn-load-demo');
+      const dropZone = document.getElementById('drop-zone');
+      const fileInput = document.getElementById('file-input');
+
+      // Procedural Grain Offscreen Canvas (lightweight)
+      const grainCanvas = document.createElement('canvas');
+      grainCanvas.width = 180;
+      grainCanvas.height = 180;
+      const grainCtx = grainCanvas.getContext('2d');
+
+      function updateGrainTexture() {
+        const imgData = grainCtx.createImageData(grainCanvas.width, grainCanvas.height);
+        const data = imgData.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const v = (Math.random() * 255) | 0;
+          data[i] = v;
+          data[i + 1] = v;
+          data[i + 2] = v;
+          data[i + 3] = 20; // subtle alpha
+        }
+        grainCtx.putImageData(imgData, 0, 0);
+      }
+      updateGrainTexture();
+
+      // =========================================================================
+      // 2. Toast Notifications (No alert/confirm)
+      // =========================================================================
+      function showToast(message, type = 'info', action = null) {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        const text = document.createElement('span');
+        text.textContent = message;
+        toast.appendChild(text);
+        let timer = null;
+        const close = () => {
+          clearTimeout(timer);
+          toast.classList.add('out');
+          setTimeout(() => toast.remove(), 300);
+        };
+        if (action) {
+          const btn = document.createElement('button');
+          btn.className = 'toast-act';
+          btn.textContent = action.label;
+          btn.addEventListener('click', () => { close(); action.onClick(); });
+          toast.appendChild(btn);
+        }
+        container.appendChild(toast);
+        timer = setTimeout(close, action ? 5000 : 2800);
+      }
+
+      // =========================================================================
+      // 2-1. Saved Work (IndexedDB, this browser only)
+      // =========================================================================
+      let storeDb = null;
+      function openStore() {
+        if (storeDb) return Promise.resolve(storeDb);
+        return new Promise((resolve, reject) => {
+          try {
+            const req = indexedDB.open('infinite-film-zoom', 1);
+            req.onupgradeneeded = () => req.result.createObjectStore('kv');
+            req.onsuccess = () => { storeDb = req.result; resolve(storeDb); };
+            req.onerror = () => reject(req.error);
+          } catch (e) { reject(e); }
+        });
+      }
+      function kvRun(mode, fn) {
+        return openStore().then((db) => new Promise((resolve, reject) => {
+          const tx = db.transaction('kv', mode);
+          const r = fn(tx.objectStore('kv'));
+          tx.oncomplete = () => resolve(r && 'result' in r ? r.result : undefined);
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
+        }));
+      }
+      const kvGet = (k) => kvRun('readonly', (os) => os.get(k));
+      const kvSet = (k, v) => kvRun('readwrite', (os) => os.put(v, k));
+      const kvDel = (k) => kvRun('readwrite', (os) => os.delete(k));
+      const kvKeys = () => kvRun('readonly', (os) => os.getAllKeys());
+      const kvClear = () => kvRun('readwrite', (os) => os.clear());
+
+      let restoring = true; // no saving until the saved work has been loaded
+      let saveTimer = null;
+      function saveSoon() {
+        if (restoring) return;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveNow, 400);
+      }
+      function saveNow() {
+        if (restoring) return;
+        const settings = {
+          ratio: state.aspectRatio,
+          showText: state.showText,
+          leftText: state.leftText,
+          rightText: state.rightText,
+          fontKey: state.fontKey,
+          textColor: state.textColor,
+          textSize: state.textSize,
+          durationPerSlide: state.durationPerSlide,
+          motionStyle: state.motionStyle,
+          stopMotionFps: state.stopMotionFps,
+          filmJitter: state.filmJitter,
+          filmGrain: state.filmGrain,
+          vintageTone: state.vintageTone,
+          music: { offset: audio.offset, volume: audio.volume, fadeOut: audio.fadeOut },
+        };
+        const list = state.isDemo ? null : state.photos.map((ph) => ({ id: ph.id, name: ph.name, nestRect: { ...ph.nestRect } }));
+        kvSet('settings', settings).catch(() => {});
+        kvSet('photos', list).catch(() => {});
+      }
+
+      // =========================================================================
+      // 3. Procedural Film Photography Demo Slides
+      // =========================================================================
+      function createDemoSlides() {
+        const themes = [
+          {
+            name: 'Tokyo Night',
+            draw: (c, w, h) => {
+              const g = c.createLinearGradient(0, 0, 0, h);
+              g.addColorStop(0, '#0f172a');
+              g.addColorStop(0.55, '#1e1b4b');
+              g.addColorStop(1, '#09090b');
+              c.fillStyle = g;
+              c.fillRect(0, 0, w, h);
+              // Neon signs & city silhouettes
+              c.fillStyle = '#09090b';
+              for (let i = 0; i < 9; i++) {
+                const bw = w * (0.08 + (i % 3) * 0.04);
+                const bh = h * (0.35 + ((i * 17) % 5) * 0.1);
+                c.fillRect(i * (w / 8.5), h - bh, bw, bh);
+              }
+              const neons = ['#f43f5e', '#38bdf8', '#fbbf24', '#a855f7'];
+              for (let i = 0; i < 16; i++) {
+                c.fillStyle = neons[i % neons.length];
+                c.globalAlpha = 0.75;
+                c.fillRect(w * (0.08 + (i * 0.055)), h * (0.32 + (i % 4) * 0.11), w * 0.035, h * 0.07);
+              }
+              c.globalAlpha = 1;
+            },
+          },
+          {
+            name: 'London Sunset',
+            draw: (c, w, h) => {
+              const g = c.createLinearGradient(0, 0, 0, h);
+              g.addColorStop(0, '#fde68a');
+              g.addColorStop(0.45, '#f59e0b');
+              g.addColorStop(0.68, '#78350f');
+              g.addColorStop(1, '#1c1917');
+              c.fillStyle = g;
+              c.fillRect(0, 0, w, h);
+              // Sun glow
+              const sun = c.createRadialGradient(w * 0.35, h * 0.45, 10, w * 0.35, h * 0.45, w * 0.35);
+              sun.addColorStop(0, 'rgba(255,251,235,0.9)');
+              sun.addColorStop(1, 'rgba(255,251,235,0)');
+              c.fillStyle = sun;
+              c.fillRect(0, 0, w, h);
+              // Big Ben & Parliament silhouette
+              c.fillStyle = '#292524';
+              c.fillRect(0, h * 0.62, w, h * 0.38);
+              c.fillRect(w * 0.56, h * 0.25, w * 0.055, h * 0.38);
+              c.beginPath();
+              c.moveTo(w * 0.56, h * 0.25);
+              c.lineTo(w * 0.5875, h * 0.14);
+              c.lineTo(w * 0.615, h * 0.25);
+              c.fill();
+              // Water reflection
+              c.fillStyle = 'rgba(253, 230, 138, 0.18)';
+              c.fillRect(0, h * 0.66, w, h * 0.34);
+            },
+          },
+          {
+            name: 'Florence River',
+            draw: (c, w, h) => {
+              const g = c.createLinearGradient(0, 0, 0, h);
+              g.addColorStop(0, '#bae6fd');
+              g.addColorStop(0.5, '#e0f2fe');
+              g.addColorStop(0.55, '#64748b');
+              g.addColorStop(1, '#334155');
+              c.fillStyle = g;
+              c.fillRect(0, 0, w, h);
+              // Warm terracotta buildings
+              const cols = ['#d97706', '#b45309', '#c2410c', '#eab308', '#9a3412'];
+              for (let i = 0; i < 8; i++) {
+                c.fillStyle = cols[i % cols.length];
+                c.fillRect(i * (w / 8), h * (0.28 + (i % 3) * 0.05), w / 8 + 2, h * 0.3);
+              }
+              // Bridge arches
+              c.fillStyle = '#475569';
+              c.fillRect(0, h * 0.54, w, h * 0.08);
+            },
+          },
+          {
+            name: 'Mountain Trail',
+            draw: (c, w, h) => {
+              const g = c.createLinearGradient(0, 0, 0, h);
+              g.addColorStop(0, '#065f46');
+              g.addColorStop(0.45, '#047857');
+              g.addColorStop(1, '#022c22');
+              c.fillStyle = g;
+              c.fillRect(0, 0, w, h);
+              // Distant mountain ridges
+              c.fillStyle = '#064e3b';
+              c.beginPath();
+              c.moveTo(0, h * 0.55);
+              c.lineTo(w * 0.3, h * 0.22);
+              c.lineTo(w * 0.65, h * 0.48);
+              c.lineTo(w, h * 0.18);
+              c.lineTo(w, h);
+              c.lineTo(0, h);
+              c.fill();
+              // Stone wall perspective
+              c.fillStyle = '#a8a29e';
+              c.beginPath();
+              c.moveTo(w * 0.44, h * 0.35);
+              c.lineTo(w * 0.56, h * 0.35);
+              c.lineTo(w * 0.85, h);
+              c.lineTo(w * 0.15, h);
+              c.fill();
+            },
+          },
+          {
+            name: 'Alpine Dusk',
+            draw: (c, w, h) => {
+              const g = c.createLinearGradient(0, 0, 0, h);
+              g.addColorStop(0, '#312e81');
+              g.addColorStop(0.5, '#6366f1');
+              g.addColorStop(0.8, '#f472b6');
+              g.addColorStop(1, '#1e1b4b');
+              c.fillStyle = g;
+              c.fillRect(0, 0, w, h);
+              // Cozy European rooftops
+              c.fillStyle = '#1e293b';
+              c.beginPath();
+              c.moveTo(0, h * 0.72);
+              c.lineTo(w * 0.2, h * 0.48);
+              c.lineTo(w * 0.4, h * 0.72);
+              c.lineTo(w * 0.65, h * 0.42);
+              c.lineTo(w * 0.9, h * 0.72);
+              c.lineTo(w, h * 0.65);
+              c.lineTo(w, h);
+              c.lineTo(0, h);
+              c.fill();
+              // Warm lit windows
+              c.fillStyle = '#fef08a';
+              for (let i = 0; i < 10; i++) {
+                c.fillRect(w * (0.12 + i * 0.08), h * (0.68 + (i % 2) * 0.08), 14, 20);
+              }
+            },
+          },
+        ];
+
+        return themes.map((theme, idx) => {
+          const off = document.createElement('canvas');
+          off.width = 960;
+          off.height = 720;
+          const octx = off.getContext('2d');
+          theme.draw(octx, off.width, off.height);
+          return {
+            id: 'demo-' + idx,
+            name: theme.name,
+            img: off,
+            thumbUrl: off.toDataURL('image/jpeg', 0.75),
+            nestRect: { ...QUADRANT_PRESETS[idx % QUADRANT_PRESETS.length] },
+          };
+        });
+      }
+
+      // =========================================================================
+      // 4. Canvas Sizing & Cover-Fit Helper
+      // =========================================================================
+      function applyAspectRatio(ratioKey) {
+        state.aspectRatio = ratioKey;
+        document.documentElement.dataset.ratio = ratioKey;
+        const preset = ASPECT_PRESETS[ratioKey];
+        canvas.width = preset.width;
+        canvas.height = preset.height;
+
+        document.querySelectorAll('.ratio-btn').forEach((btn) => {
+          const active = btn.dataset.ratio === ratioKey;
+          btn.classList.toggle('on', active);
+        });
+
+        renderFrame();
+      }
+
+      /**
+       * Draws an image/canvas into destination rect (dx, dy, dw, dh)
+       * using CSS object-fit: cover math so it never stretches or distorts.
+       */
+      function drawImageCover(targetCtx, img, dx, dy, dw, dh) {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        if (!iw || !ih || dw <= 0.5 || dh <= 0.5) return;
+
+        const targetRatio = dw / dh;
+        const imgRatio = iw / ih;
+
+        let sx = 0, sy = 0, sw = iw, sh = ih;
+        if (imgRatio > targetRatio) {
+          // Image is wider than target -> crop left/right
+          sw = ih * targetRatio;
+          sx = (iw - sw) / 2;
+        } else {
+          // Image is taller than target -> crop top/bottom
+          sh = iw / targetRatio;
+          sy = (ih - sh) / 2;
+        }
+
+        targetCtx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+      }
+
+      // =========================================================================
+      // 5. Core Recursive Zoom-Out Renderer
+      // =========================================================================
+      function getTotalDuration() {
+        const transitions = Math.max(0, state.photos.length - 1);
+        return transitions * state.durationPerSlide;
+      }
+
+      function applyEasing(t) {
+        if (state.motionStyle === 'rhythmic') {
+          // Musical beat curve: brief accent hold on photo arrival, then punchy rhythmic zoom-out
+          const hold = 0.22;
+          if (t < hold) {
+            return (t / hold) * 0.04;
+          }
+          const u = (t - hold) / (1 - hold);
+          const eased = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+          return 0.04 + eased * 0.96;
+        }
+        // 'steady' and 'smooth' use linear t (exponential zoom math makes linear t optically constant)
+        return t;
+      }
+
+      /**
+       * Deterministic pseudo-random helper (-1 to 1) keyed by stop-motion step index
+       * so film gate-weave jitter only shifts on discrete stop-motion frames.
+       */
+      function seededNoise(seed) {
+        const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+        return (x - Math.floor(x)) * 2 - 1;
+      }
+
+      /**
+       * Recursively draws nested photos P_idx inside parentRect up to maxDepth levels.
+       */
+      function drawNestedChain(idx, parentRect, depth) {
+        if (idx < 0 || depth <= 0) return;
+        const photo = state.photos[idx];
+        const nr = photo.nestRect;
+
+        const rx = parentRect.x + nr.x * parentRect.w;
+        const ry = parentRect.y + nr.y * parentRect.h;
+        const rw = nr.s * parentRect.w;
+        const rh = nr.s * parentRect.h;
+
+        if (rw < 2 || rh < 2) return;
+
+        // Subtle crisp shadow behind nested photo for depth
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+        ctx.shadowBlur = Math.max(2, rw * 0.04);
+        ctx.shadowOffsetY = Math.max(1, rh * 0.015);
+        drawImageCover(ctx, photo.img, rx, ry, rw, rh);
+        ctx.restore();
+
+        // Recursively draw previous photo inside this photo
+        drawNestedChain(idx - 1, { x: rx, y: ry, w: rw, h: rh }, depth - 1);
+      }
+
+      function renderFrame() {
+        const W = canvas.width;
+        const H = canvas.height;
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, W, H);
+
+        const count = state.photos.length;
+        if (count === 0) return;
+
+        const totalDur = getTotalDuration();
+        const rawClampedTime = Math.max(0, Math.min(state.elapsed, totalDur));
+
+        // Posterize Time (Quantize timeline into discrete stop-motion frame steps)
+        let renderTime = rawClampedTime;
+        let stepIndex = Math.floor(rawClampedTime * state.stopMotionFps);
+        if (state.stopMotionFps < 60 && rawClampedTime < totalDur) {
+          const stepDur = 1 / state.stopMotionFps;
+          renderTime = Math.floor(rawClampedTime / stepDur) * stepDur;
+        }
+
+        // Apply subtle analog stop-motion gate-weave jitter on each discrete step
+        ctx.save();
+        if (state.filmJitter && count >= 2) {
+          const jx = seededNoise(stepIndex + 1.3) * 1.8;
+          const jy = seededNoise(stepIndex + 7.9) * 1.8;
+          const jRot = seededNoise(stepIndex + 19.4) * (0.22 * Math.PI / 180);
+          ctx.translate(W / 2 + jx, H / 2 + jy);
+          ctx.rotate(jRot);
+          ctx.scale(1.008, 1.008); // tiny overscan so rotated edges never show black borders
+          ctx.translate(-W / 2, -H / 2);
+        }
+
+        if (count === 1) {
+          drawImageCover(ctx, state.photos[0].img, 0, 0, W, H);
+        } else {
+          let k = Math.floor(renderTime / state.durationPerSlide);
+          let rawT = (renderTime - k * state.durationPerSlide) / state.durationPerSlide;
+
+          // At the very end of the timeline, lock cleanly to the final photo
+          if (k >= count - 1) {
+            k = count - 2;
+            rawT = 1;
+          }
+
+          const t = applyEasing(rawT);
+          const photoCurr = state.photos[k];
+          const photoNext = state.photos[k + 1];
+          const nr = photoCurr.nestRect; // { x, y, s }
+
+          // Exact fixed-point exponential zoom-out math:
+          // At t=0: S = 1/s, so photoCurr fills 100% of canvas.
+          // At t=1: S = 1, so photoNext fills 100% of canvas and photoCurr sits at nr.
+          const S = Math.pow(nr.s, t - 1);
+          const ux = nr.x / (1 - nr.s);
+          const uy = nr.y / (1 - nr.s);
+
+          const nextRect = {
+            x: ux * (1 - S) * W,
+            y: uy * (1 - S) * H,
+            w: S * W,
+            h: S * H,
+          };
+
+          // 1. Draw P_{k+1} (zooming out to fill canvas)
+          drawImageCover(ctx, photoNext.img, nextRect.x, nextRect.y, nextRect.w, nextRect.h);
+
+          // 2. Recursively draw P_k inside P_{k+1}, P_{k-1} inside P_k, P_{k-2} inside P_{k-1}
+          drawNestedChain(k, nextRect, 4);
+
+          // Update UI indicators
+          slideIndicator.textContent = `${Math.min(count, rawT < 0.5 ? k + 1 : k + 2)} / ${count}`;
+          timeIndicator.textContent = `${rawClampedTime.toFixed(1)}s`;
+          if (!state.isRecording) {
+            scrubber.value = totalDur > 0 ? Math.round((rawClampedTime / totalDur) * 1000) : 0;
+            pipProgress.style.width = `${totalDur > 0 ? (rawClampedTime / totalDur) * 100 : 0}%`;
+          }
+        }
+        ctx.restore();
+
+        // 3. Optional Vintage Film Tone
+        if (state.vintageTone) {
+          ctx.save();
+          // Warm highlight tint
+          ctx.fillStyle = 'rgba(255, 224, 178, 0.07)';
+          ctx.fillRect(0, 0, W, H);
+          // Subtle vignette
+          const vig = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.72);
+          vig.addColorStop(0, 'rgba(0,0,0,0)');
+          vig.addColorStop(1, 'rgba(0,0,0,0.28)');
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
+
+        // 4. Optional 35mm Film Grain (updates synced to stop-motion step cadence)
+        if (state.filmGrain) {
+          if (stepIndex !== state.lastStepIndex) {
+            state.lastStepIndex = stepIndex;
+            updateGrainTexture();
+          }
+          ctx.save();
+          const pattern = ctx.createPattern(grainCanvas, 'repeat');
+          ctx.fillStyle = pattern;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
+
+        // 5. Fixed Split Text Overlay ("my 2026" | "in pictures")
+        if (state.showText) {
+          ctx.save();
+          const fp = FONT_PRESETS.find((f) => f.key === state.fontKey) || FONT_PRESETS[0];
+          const sizeMul = { s: 0.8, m: 1, l: 1.35 }[state.textSize] || 1;
+          const fontSize = Math.round(Math.min(W, H) * 0.044 * fp.scale * sizeMul);
+          ctx.font = `${fp.style} ${fp.weight} ${fontSize}px ${fp.family}`.trim();
+          ctx.fillStyle = state.textColor;
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+          ctx.shadowBlur = 10;
+          ctx.shadowOffsetY = 1;
+
+          const marginX = W * 0.055;
+          const centerY = H * 0.5;
+          const track = (fp.tracking || 0) * fontSize; // px, negative = tighter
+
+          // Draw text with optional letter-spacing (tracking), anchored left or right
+          // Fill, and for single-weight fonts also stroke in the same colour so they read heavier
+          const paintText = (t, px) => {
+            ctx.fillText(t, px, centerY);
+            if (fp.thicken) {
+              ctx.save();
+              ctx.shadowColor = 'rgba(0,0,0,0)';
+              ctx.lineJoin = 'round';
+              ctx.lineWidth = fp.thicken * fontSize;
+              ctx.strokeStyle = ctx.fillStyle;
+              ctx.strokeText(t, px, centerY);
+              ctx.restore();
+            }
+          };
+          const drawTracked = (text, x, align) => {
+            if (!track) {
+              ctx.textAlign = align;
+              paintText(text, x);
+              return;
+            }
+            ctx.textAlign = 'left';
+            if ('letterSpacing' in ctx) {
+              ctx.letterSpacing = `${track}px`;
+              // measured width includes one trailing spacing after the last glyph
+              const visibleW = ctx.measureText(text).width - track;
+              paintText(text, align === 'right' ? x - visibleW : x);
+              ctx.letterSpacing = '0px';
+              return;
+            }
+            const chars = Array.from(text);
+            const widths = chars.map((ch) => ctx.measureText(ch).width);
+            const total = widths.reduce((a, b) => a + b, 0) + track * Math.max(0, chars.length - 1);
+            let cx = align === 'right' ? x - total : x;
+            chars.forEach((ch, i) => {
+              paintText(ch, cx);
+              cx += widths[i] + track;
+            });
+          };
+
+          const drawBoth = () => {
+            if (state.leftText.trim()) drawTracked(state.leftText, marginX, 'left');
+            if (state.rightText.trim()) drawTracked(state.rightText, W - marginX, 'right');
+          };
+
+          if (fp.bleed) {
+            // Soft "bled ink" look: no glow, just a gentle dark halo
+            // and a white core whose edges are slightly softened/spread.
+            ctx.shadowOffsetY = 0;
+            ctx.fillStyle = 'rgba(0,0,0,0.01)';
+            ctx.shadowColor = 'rgba(0,0,0,0.45)';
+            ctx.shadowBlur = fontSize * 0.35;
+            drawBoth();
+
+            ctx.shadowColor = 'rgba(0,0,0,0)';
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = state.textColor;
+            if ('filter' in ctx) {
+              // a blurred copy spreads the edges, a less-blurred copy keeps the letters solid
+              ctx.filter = `blur(${fontSize * 0.035}px)`;
+              drawBoth();
+              ctx.filter = `blur(${fontSize * 0.012}px)`;
+              drawBoth();
+              ctx.filter = 'none';
+            } else {
+              ctx.shadowColor = state.textColor;
+              ctx.shadowBlur = fontSize * 0.04;
+              drawBoth();
+            }
+          } else {
+            drawBoth();
+          }
+          ctx.restore();
+        }
+      }
+
+      // =========================================================================
+      // 5-1. Background Music Engine (Web Audio)
+      // =========================================================================
+      const audio = {
+        ctx: null, buffer: null, name: '',
+        offset: 0, volume: 0.8, fadeOut: true,
+        src: null, fadeGain: null, volGain: null, recDest: null,
+        startCtxTime: 0, startElapsed: 0,
+      };
+
+      function ensureAudioCtx() {
+        try {
+          // iOS Safari 17+: treat this as media playback so the silent switch doesn't mute it
+          if (!audio.ctx && navigator.audioSession && navigator.audioSession.type !== 'playback') {
+            navigator.audioSession.type = 'playback';
+          }
+        } catch (e) {}
+        if (!audio.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audio.ctx = new AC();
+          audio.fadeGain = audio.ctx.createGain();
+          audio.volGain = audio.ctx.createGain();
+          audio.volGain.gain.value = audio.volume;
+          audio.fadeGain.connect(audio.volGain);
+          audio.volGain.connect(audio.ctx.destination);
+        }
+        if (audio.ctx.state === 'suspended') audio.ctx.resume();
+        return audio.ctx;
+      }
+
+      // Throw the audio engine away after a recording. On iPhone the engine can stay
+      // stuck after its sound was sent to the recorder; the next Play builds a fresh one.
+      function resetAudioEngine() {
+        stopMusic();
+        if (audio.ctx) {
+          try { audio.ctx.close(); } catch (e) {}
+        }
+        audio.ctx = null;
+        audio.fadeGain = null;
+        audio.volGain = null;
+        audio.recDest = null;
+      }
+
+      function stopMusic() {
+        if (audio.src) {
+          try { audio.src.stop(); } catch (e) {}
+          try { audio.src.disconnect(); } catch (e) {}
+          audio.src = null;
+        }
+        updateMusicPill();
+      }
+
+      // Start (or restart) the song so it lines up with state.elapsed
+      function updateMusicPill() {
+        const pill = document.getElementById('music-pill');
+        const on = !!(audio.buffer && state.isPlaying && audio.src);
+        pill.classList.toggle('hidden', !on);
+        pill.classList.toggle('flex', on);
+        if (on) document.getElementById('music-pill-text').textContent = `♪ ${audio.name}`;
+      }
+
+      function startMusic() {
+        stopMusic();
+        updateMusicPill();
+        if (!audio.buffer) return;
+        const ac = ensureAudioCtx();
+        if (!ac) return;
+        if (ac.state !== 'running') {
+          // wait until the audio engine is really running, then line up with the picture
+          ac.resume().then(() => {
+            if (state.isPlaying && !audio.src) startMusicNow();
+          }).catch(() => {
+            showToast('소리가 막혔습니다. 재생을 한 번 더 눌러주십시오', 'warn');
+          });
+          return;
+        }
+        startMusicNow();
+      }
+
+      function startMusicNow() {
+        const ac = audio.ctx;
+        if (!ac || !audio.buffer) return;
+        const startAt = audio.offset + state.elapsed;
+        if (startAt >= audio.buffer.duration) return;
+
+        const src = ac.createBufferSource();
+        src.buffer = audio.buffer;
+        src.connect(audio.fadeGain);
+
+        const now = ac.currentTime + 0.03;
+        const g = audio.fadeGain.gain;
+        g.cancelScheduledValues(0);
+        g.setValueAtTime(1, now);
+        const total = getTotalDuration();
+        const remain = total - state.elapsed;
+        if (audio.fadeOut && remain > 0) {
+          const fade = Math.min(1.5, total * 0.25);
+          g.setValueAtTime(1, now + Math.max(0, remain - fade));
+          g.linearRampToValueAtTime(0.0001, now + remain);
+        }
+
+        src.start(now, startAt);
+        audio.src = src;
+        audio.startCtxTime = now;
+        audio.startElapsed = state.elapsed;
+        audio.lastCtxTime = null;
+        updateMusicPill();
+      }
+
+      // Re-line-up the song after a seek or a timing change, only while playing
+      function resyncMusic() {
+        if (state.isPlaying) startMusic();
+      }
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m}:${String(s).padStart(2, '0')}`;
+      }
+
+      // =========================================================================
+      // 6. Animation Loop
+      // =========================================================================
+      function tick(timestamp) {
+        // Always keep the loop alive, even after a recording ends or a frame fails
+        requestAnimationFrame(tick);
+        try {
+          stepFrame(timestamp);
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      function stepFrame(timestamp) {
+        if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - state.lastTimestamp) / 1000);
+        state.lastTimestamp = timestamp;
+
+        if (state.isPlaying && state.photos.length >= 2) {
+          const totalDur = getTotalDuration();
+          // The picture runs on its own clock. While the song is really playing
+          // (its clock is moving), nudge the picture onto the song so they stay in sync.
+          // If the song's clock is stuck (some phones), the picture keeps going on its own.
+          state.elapsed += dt;
+          if (audio.src && audio.ctx && audio.ctx.state === 'running') {
+            const t = audio.ctx.currentTime;
+            const moving = audio.lastCtxTime != null && t > audio.lastCtxTime;
+            audio.lastCtxTime = t;
+            if (moving && t >= audio.startCtxTime) {
+              const songElapsed = audio.startElapsed + (t - audio.startCtxTime);
+              if (Math.abs(songElapsed - state.elapsed) > 0.06) state.elapsed = songElapsed;
+            }
+          }
+
+          if (state.isRecording) {
+            const pct = Math.min(100, Math.round((state.elapsed / totalDur) * 100));
+            recordingStatusText.textContent = `녹화 중 ${pct}%`;
+            exportBtnLabel.textContent = `녹화 중 ${pct}%`;
+            if (state.elapsed >= totalDur) {
+              state.elapsed = totalDur;
+              renderFrame();
+              stopRecording();
+              return;
+            }
+          } else if (state.elapsed >= totalDur) {
+            // Loop smoothly during preview
+            state.elapsed = 0;
+            startMusic();
+          }
+
+          renderFrame();
+        }
+      }
+
+      function setPlaying(playing) {
+        if (playing && state.photos.length < 2) {
+          showToast('사진을 2장 이상 넣어주십시오', 'warn');
+          return;
+        }
+        state.isPlaying = playing;
+        state.lastTimestamp = 0;
+        iconPlay.classList.toggle('hidden', playing);
+        iconPause.classList.toggle('hidden', !playing);
+        labelPlayPause.textContent = playing ? '일시정지' : '재생';
+        document.getElementById('mini-play').classList.toggle('playing', playing);
+        document.getElementById('dock').classList.toggle('playing', playing);
+        if (playing) startMusic();
+        else stopMusic();
+      }
+
+      // =========================================================================
+      // 7. Video Export (MediaRecorder)
+      // =========================================================================
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let chosenExt = 'webm';
+
+      function getSupportedMimeType(withAudio) {
+        const audioCandidates = [
+          { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+          { mime: 'video/mp4;codecs="avc1.42E01E, mp4a.40.2"', ext: 'mp4' },
+          { mime: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+          { mime: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+        ];
+        const candidates = (withAudio ? audioCandidates : []).concat([
+          { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
+          { mime: 'video/mp4', ext: 'mp4' },
+          { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+          { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+          { mime: 'video/webm', ext: 'webm' },
+        ]);
+        for (const c of candidates) {
+          if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(c.mime)) {
+            return c;
+          }
+        }
+        return { mime: '', ext: 'webm' };
+      }
+
+      function startRecording() {
+        if (state.photos.length < 2) {
+          showToast('사진을 2장 이상 넣어주십시오', 'warn');
+          return;
+        }
+        if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+          showToast('이 브라우저에서는 영상을 저장할 수 없습니다. 크롬이나 사파리에서 열어주십시오', 'error');
+          return;
+        }
+
+        try {
+          const withAudio = !!audio.buffer;
+          const { mime, ext } = getSupportedMimeType(withAudio);
+          chosenExt = ext;
+          recordedChunks = [];
+
+          const stream = canvas.captureStream(30);
+          if (withAudio) {
+            const ac = ensureAudioCtx();
+            if (ac && ac.createMediaStreamDestination) {
+              if (!audio.recDest) {
+                audio.recDest = ac.createMediaStreamDestination();
+                audio.volGain.connect(audio.recDest);
+              }
+              const track = audio.recDest.stream.getAudioTracks()[0];
+              if (track) stream.addTrack(track);
+            }
+          }
+          const options = mime
+            ? { mimeType: mime, videoBitsPerSecond: 8000000 }
+            : { videoBitsPerSecond: 8000000 };
+
+          mediaRecorder = new MediaRecorder(stream, options);
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+          };
+          mediaRecorder.onstop = async () => {
+            stream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} });
+            resetAudioEngine();
+            const blob = new Blob(recordedChunks, { type: mime || 'video/webm' });
+            const filename = `infinite-film-zoom-${Date.now()}.${chosenExt}`;
+            let downloads = null;
+            try {
+              downloads = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+            } catch (e) { downloads = null; }
+            if (downloads) {
+              try {
+                await downloads.save({ filename, data: blob });
+                showToast('영상을 저장했습니다', 'success');
+              } catch (err) {
+                const code = err && err.code;
+                if (code === 'declined') showToast('저장을 취소했습니다', 'info');
+                else if (code === 'host_unavailable') showToast('이 앱에서는 저장할 수 없습니다. 브라우저에서 열어주십시오', 'warn');
+                else showToast('저장하지 못했습니다. 다시 시도해주십시오', 'error');
+              }
+              return;
+            }
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+            showToast('영상을 저장했습니다', 'success');
+          };
+
+          // Reset to start and record exact sequence
+          state.isRecording = true;
+          document.body.classList.add('recording');
+          state.elapsed = 0;
+          renderFrame();
+
+          btnExport.disabled = true;
+          exportBtnLabel.textContent = '녹화 준비 중';
+          recordingOverlay.classList.remove('hidden');
+
+          mediaRecorder.start(100);
+          // Short warm-up: hold the first frame while the recorder and sound get ready,
+          // so the opening of the video doesn't stutter.
+          recordingStatusText.textContent = '녹화 준비 중...';
+          let warm = 0;
+          const warmTimer = setInterval(() => {
+            renderFrame();
+            warm += 1;
+            if (warm >= 6 || !state.isRecording) {
+              clearInterval(warmTimer);
+              if (state.isRecording) setPlaying(true);
+            }
+          }, 100);
+        } catch (err) {
+          console.error(err);
+          state.isRecording = false;
+          document.body.classList.remove('recording');
+          btnExport.disabled = false;
+          exportBtnLabel.textContent = '영상으로 저장하기';
+          recordingOverlay.classList.add('hidden');
+          showToast('녹화를 시작하지 못했습니다. 다시 시도해주십시오', 'error');
+        }
+      }
+
+      function stopRecording() {
+        state.isRecording = false;
+        document.body.classList.remove('recording');
+        setPlaying(false);
+        btnExport.disabled = false;
+        exportBtnLabel.textContent = '영상으로 저장하기';
+        recordingOverlay.classList.add('hidden');
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+      }
+
+      // =========================================================================
+      // 8. Photo Upload & Queue Management
+      // =========================================================================
+      let selectedId = null;
+      function updatePhotoActions() {
+        const wrap = document.getElementById('ph-actions-wrap');
+        if (!wrap) return;
+        const idx = state.photos.findIndex((p) => p.id === selectedId);
+        if (idx < 0) selectedId = null;
+        const open = idx >= 0;
+        wrap.classList.toggle('closed', !open);
+        wrap.setAttribute('aria-hidden', open ? 'false' : 'true');
+        wrap.querySelectorAll('button').forEach((b) => { b.tabIndex = open ? 0 : -1; });
+        if (!open) return;
+        const last = idx === state.photos.length - 1;
+        const label = document.getElementById('ph-sel-label');
+        label.textContent = `${idx + 1}번 사진`;
+      }
+
+      function renderPhotoQueue() {
+        photoQueueEl.innerHTML = '';
+        photoCountLabel.textContent = !state.isDemo && state.photos.length < 2 ? '사진을 2장 이상 넣어주십시오' : '';
+        const demoTip = document.getElementById('demo-tip');
+        if (demoTip) demoTip.hidden = !state.isDemo;
+        document.getElementById('queue-row').classList.toggle('is-demo', state.isDemo);
+        modeBadge.textContent = state.isDemo ? '예시 사진' : '내 사진';
+        modeBadge.classList.toggle('demo', state.isDemo);
+        btnLoadDemo.classList.toggle('hidden', state.isDemo);
+
+        state.photos.forEach((photo, idx) => {
+          const card = document.createElement('div');
+          card.className = photo.id === selectedId ? 'ph sel' : 'ph';
+          card.dataset.idx = idx;
+          const safeName = String(photo.name).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+          card.innerHTML = `
+            <div class="ph-img" role="button" tabindex="0" aria-pressed="${photo.id === selectedId}" aria-label="${idx + 1}번 사진 선택">
+              <img src="${photo.thumbUrl}" alt="${safeName}" draggable="false" />
+              <span class="ph-no">${idx + 1}</span>
+              ${state.isDemo ? '<span class="ph-demo">예시</span>' : ''}
+            </div>
+            ${idx < state.photos.length - 1 ? `<button data-action="place" data-idx="${idx}" class="ph-link" title="${idx + 1}번이 ${idx + 2}번 안에 놓일 위치" aria-label="${idx + 1}번 사진이 ${idx + 2}번 사진 안에 놓일 위치 정하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>` : ''}
+          `;
+          photoQueueEl.appendChild(card);
+        });
+        updatePhotoActions();
+      }
+
+      // Phone photos are huge (12MP+). Drawing them every frame makes playback and
+      // recording stutter, so keep a copy just big enough for the video (max 1600px).
+      function downscaleImage(img) {
+        const MAX = 1600;
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        const k = Math.min(1, MAX / Math.max(iw, ih));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(iw * k));
+        c.height = Math.max(1, Math.round(ih * k));
+        const cx = c.getContext('2d');
+        cx.imageSmoothingQuality = 'high';
+        cx.drawImage(img, 0, 0, c.width, c.height);
+        return c;
+      }
+
+      async function handleFiles(fileList) {
+        const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+        if (files.length === 0) {
+          showToast('JPG, PNG, WebP 사진만 넣을 수 있습니다', 'warn');
+          return;
+        }
+
+        const loaded = [];
+        for (const file of files) {
+          try {
+            const url = URL.createObjectURL(file);
+            const img = await new Promise((resolve, reject) => {
+              const image = new Image();
+              image.onload = () => resolve(image);
+              image.onerror = reject;
+              image.src = url;
+            });
+            const small = downscaleImage(img);
+            const id = 'user-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+            const blob = await new Promise((resolve) => {
+              try { small.toBlob((b) => resolve(b), 'image/jpeg', 0.9); } catch (e) { resolve(null); }
+            });
+            if (blob) kvSet('img:' + id, blob).catch(() => {});
+            loaded.push({
+              id,
+              name: file.name,
+              img: small,
+              thumbUrl: url,
+              nestRect: { ...QUADRANT_PRESETS[loaded.length % QUADRANT_PRESETS.length] },
+            });
+          } catch (e) {
+            console.warn('이미지 로드 실패:', file.name);
+          }
+        }
+
+        if (loaded.length === 0) return;
+
+        if (state.isDemo) {
+          state.photos = loaded;
+          state.isDemo = false;
+        } else {
+          const startIdx = state.photos.length;
+          loaded.forEach((item, i) => {
+            item.nestRect = { ...QUADRANT_PRESETS[(startIdx + i) % QUADRANT_PRESETS.length] };
+          });
+          state.photos.push(...loaded);
+        }
+
+        state.elapsed = 0;
+        renderPhotoQueue();
+        renderFrame();
+        updateMusicMeta();
+        saveSoon();
+        showToast(`${loaded.length}장을 추가했습니다`, 'success');
+      }
+
+      function shuffleNestPositions() {
+        if (state.isRecording) return;
+        const before = state.photos.map((ph) => ({ ph, r: { ...ph.nestRect } }));
+        let lastQuad = -1;
+        state.photos.forEach((photo) => {
+          let q = Math.floor(Math.random() * QUADRANT_PRESETS.length);
+          if (q === lastQuad) q = (q + 1) % QUADRANT_PRESETS.length;
+          lastQuad = q;
+          const base = QUADRANT_PRESETS[q];
+          // Add slight organic jitter within safe bounds
+          const jitterX = (Math.random() - 0.5) * 0.05;
+          const jitterY = (Math.random() - 0.5) * 0.05;
+          photo.nestRect = {
+            x: Math.max(0.06, Math.min(0.67, base.x + jitterX)),
+            y: Math.max(0.06, Math.min(0.67, base.y + jitterY)),
+            s: 0.25 + Math.random() * 0.04,
+          };
+        });
+        renderFrame();
+        saveSoon();
+        if (typeof drawPlaceBox === 'function') drawPlaceBox();
+        showToast('모든 사진 위치를 랜덤으로 바꿨습니다', 'info', {
+          label: '되돌리기',
+          onClick: () => {
+            before.forEach(({ ph, r }) => { ph.nestRect = r; });
+            renderFrame();
+            saveSoon();
+            if (typeof drawPlaceBox === 'function') drawPlaceBox();
+          },
+        });
+      }
+
+      // =========================================================================
+      // 9. Event Listeners
+      // =========================================================================
+      document.querySelectorAll('.ratio-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.isRecording) return;
+          if (btn.dataset.ratio === state.aspectRatio) return;
+          applyAspectRatio(btn.dataset.ratio);
+          if (!state.isDemo && state.photos.length > 1) {
+            showToast('비율이 바뀌면 잘리는 곳도 달라집니다. 위치를 한 번 확인해주십시오', 'info');
+          }
+        });
+      });
+
+      btnPlayPause.addEventListener('click', () => {
+        if (state.isRecording) return;
+        setPlaying(!state.isPlaying);
+      });
+
+      btnRestart.addEventListener('click', () => {
+        if (state.isRecording) return;
+        state.elapsed = 0;
+        renderFrame();
+        setPlaying(true);
+      });
+
+      scrubber.addEventListener('input', () => {
+        if (state.isRecording) return;
+        const totalDur = getTotalDuration();
+        state.elapsed = (Number(scrubber.value) / 1000) * totalDur;
+        renderFrame();
+        resyncMusic();
+      });
+
+      // Export confirm sheet
+      const exportModal = document.getElementById('export-modal');
+      function openExportSheet() {
+        if (state.isRecording) return;
+        if (state.photos.length < 2) {
+          showToast('사진을 2장 이상 넣어주십시오', 'warn');
+          return;
+        }
+        const secs = Math.ceil(getTotalDuration() + 0.6);
+        document.getElementById('export-time').textContent = `약 ${secs}초 걸립니다`;
+        document.getElementById('export-music').textContent = audio.buffer
+          ? `음악도 함께 들어갑니다 (${audio.name})`
+          : '음악 없이 저장됩니다';
+        exportModal.classList.remove('hidden');
+        exportModal.classList.add('flex');
+      }
+      function closeExportSheet() {
+        exportModal.classList.add('hidden');
+        exportModal.classList.remove('flex');
+      }
+      btnExport.addEventListener('click', openExportSheet);
+
+      // Previous / next photo (YouTube-style)
+      function jumpToPhoto(i) {
+        if (state.isRecording || state.photos.length < 2) return;
+        const n = state.photos.length;
+        const target = Math.max(0, Math.min(n - 1, i));
+        state.elapsed = Math.min(target * state.durationPerSlide, getTotalDuration());
+        state.lastTimestamp = 0;
+        renderFrame();
+        resyncMusic();
+      }
+      document.getElementById('btn-prev').addEventListener('click', () => {
+        const cur = state.elapsed / state.durationPerSlide;
+        jumpToPhoto(Math.ceil(cur - 0.15) - 1);
+      });
+      document.getElementById('btn-next').addEventListener('click', () => {
+        const cur = state.elapsed / state.durationPerSlide;
+        jumpToPhoto(Math.floor(cur + 0.15) + 1);
+      });
+
+      // Phone: shrink preview + controls into one bar that follows the scroll
+      const dockSlot = document.getElementById('dock-slot');
+      const dockEl = document.getElementById('dock');
+      let dockTick = false;
+      let lastBarH = 100;
+      let videoBottomOffset = 0;
+      function updateDock() {
+        dockTick = false;
+        const phone = true; // single-column layout at every width
+        const isCompact = dockEl.classList.contains('compact');
+        // Switch only once the big player has scrolled away under where the small one sits,
+        // so the space it leaves behind is never visible.
+        // Switch as soon as the video itself has scrolled away (not the controls under it),
+        // so with tall ratios there is no stretch where only the play bar is left on screen.
+        const slotTop = dockSlot.getBoundingClientRect().top;
+        if (!isCompact) {
+          const cv = dockEl.querySelector('.stage canvas');
+          if (cv) videoBottomOffset = cv.getBoundingClientRect().bottom - slotTop;
+        } else lastBarH = dockEl.offsetHeight;
+        const videoBottom = slotTop + videoBottomOffset;
+        const shouldCompact = phone && videoBottom < 48;
+        if (shouldCompact && !isCompact) {
+          dockSlot.style.height = `${dockEl.offsetHeight}px`; // hold the space so the page doesn't jump
+          addGhost(); // leave a live copy of the big player behind so it scrolls away naturally
+          dockEl.classList.add('compact');
+        } else if (!shouldCompact && isCompact) {
+          removeGhost();
+          dockEl.classList.remove('compact');
+          dockSlot.style.height = '';
+        }
+      }
+      // Ghost player: a mirror of the big player that stays in the page while the real one is the PIP
+      let ghost = null, ghostCtx = null, ghostRaf = 0;
+      function syncGhost() {
+        if (!ghost) return;
+        const src = document.getElementById('preview-canvas');
+        const gc = ghost.querySelector('canvas');
+        if (gc.width !== src.width || gc.height !== src.height) { gc.width = src.width; gc.height = src.height; }
+        ghostCtx.drawImage(src, 0, 0);
+        ghost.classList.toggle('playing', dockEl.classList.contains('playing'));
+        ['slide-indicator', 'time-indicator', 'label-play-pause'].forEach((id) => {
+          const g = ghost.querySelector('#' + id); const o = document.getElementById(id);
+          if (g && o && g.textContent !== o.textContent) g.textContent = o.textContent;
+        });
+        ['icon-play', 'icon-pause'].forEach((id) => {
+          const g = ghost.querySelector('#' + id); const o = document.getElementById(id);
+          if (g && o) g.setAttribute('class', o.getAttribute('class') || '');
+        });
+        const gs = ghost.querySelector('#timeline-scrubber'), os = document.getElementById('timeline-scrubber');
+        if (gs && os && document.activeElement !== gs) { gs.value = os.value; gs.style.cssText = os.style.cssText; }
+        ghostRaf = requestAnimationFrame(syncGhost);
+      }
+      function addGhost() {
+        if (ghost) return;
+        ghost = dockEl.cloneNode(true);
+        ghost.classList.add('dock-ghost');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.querySelectorAll('button, input').forEach((el) => el.setAttribute('tabindex', '-1'));
+        ghostCtx = ghost.querySelector('canvas').getContext('2d');
+        // taps on the copy drive the real player
+        ghost.addEventListener('click', (e) => {
+          const t = e.target.closest('button[id]');
+          if (t) { e.preventDefault(); const o = document.getElementById(t.id); if (o) o.click(); }
+        });
+        ghost.addEventListener('input', (e) => {
+          if (e.target.id !== 'timeline-scrubber') return;
+          const o = document.getElementById('timeline-scrubber');
+          o.value = e.target.value; o.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        dockSlot.appendChild(ghost);
+        syncGhost();
+      }
+      function removeGhost() {
+        cancelAnimationFrame(ghostRaf);
+        if (ghost) ghost.remove();
+        ghost = null; ghostCtx = null;
+      }
+      const queueDock = () => { if (!dockTick) { dockTick = true; requestAnimationFrame(updateDock); } };
+      window.addEventListener('scroll', queueDock, { passive: true });
+      window.addEventListener('resize', () => {
+        removeGhost();
+        dockEl.classList.remove('compact');
+        dockSlot.style.height = '';
+        queueDock();
+      });
+      document.querySelector('#dock .stage').addEventListener('click', (e) => {
+        if (!dockEl.classList.contains('compact') || e.target.closest('button')) return;
+        btnPlayPause.click();
+      });
+      document.getElementById('btn-fold').addEventListener('click', (e) => {
+        const folded = dockEl.classList.toggle('folded');
+        e.currentTarget.setAttribute('aria-pressed', folded ? 'true' : 'false');
+        e.currentTarget.title = folded ? '미리보기 펼치기' : '미리보기 접기';
+      });
+      document.getElementById('export-cancel').addEventListener('click', closeExportSheet);
+      exportModal.addEventListener('click', (e) => { if (e.target === exportModal) closeExportSheet(); });
+      document.getElementById('export-start').addEventListener('click', () => {
+        closeExportSheet();
+        startRecording();
+      });
+      document.getElementById('mini-play').addEventListener('click', () => btnPlayPause.click());
+
+      // Upload & Drag-and-Drop
+      fileInput.addEventListener('change', (e) => {
+        handleFiles(e.target.files);
+        fileInput.value = '';
+      });
+
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drag');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('drag');
+      });
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drag');
+        handleFiles(e.dataTransfer.files);
+      });
+
+      // Queue Actions (Move / Delete)
+      let justReordered = 0;
+      function deletePhotoAt(idx) {
+        const [removed] = state.photos.splice(idx, 1);
+        if (!removed) return;
+        if (state.photos.length < 2) setPlaying(false);
+        selectedId = null;
+        state.elapsed = Math.min(state.elapsed, getTotalDuration());
+        renderPhotoQueue();
+        renderFrame();
+        updateMusicMeta();
+        resyncMusic();
+        saveSoon();
+        showToast(`${idx + 1}번 사진을 뺐습니다`, 'info', {
+          label: '되돌리기',
+          onClick: () => {
+            state.photos.splice(Math.min(idx, state.photos.length), 0, removed);
+            state.elapsed = Math.min(state.elapsed, getTotalDuration());
+            renderPhotoQueue();
+            renderFrame();
+            updateMusicMeta();
+            saveSoon();
+          },
+        });
+      }
+      function selectCard(target) {
+        if (state.isRecording || Date.now() - justReordered < 400) return;
+        const card = target.closest('.ph');
+        if (!card || !photoQueueEl.contains(card)) return;
+        const photo = state.photos[Number(card.dataset.idx)];
+        if (!photo) return;
+        selectedId = selectedId === photo.id ? null : photo.id;
+        photoQueueEl.querySelectorAll('.ph').forEach((c) => {
+          const on = state.photos[Number(c.dataset.idx)]?.id === selectedId;
+          c.classList.toggle('sel', on);
+          c.querySelector('.ph-img').setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        updatePhotoActions();
+      }
+      photoQueueEl.addEventListener('click', (e) => {
+        if (!e.target.closest('button') && e.target.closest('.ph-img')) selectCard(e.target);
+      });
+      photoQueueEl.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('ph-img')) {
+          e.preventDefault();
+          selectCard(e.target);
+        }
+      });
+      document.getElementById('pa-delete').addEventListener('click', () => {
+        if (state.isRecording) return;
+        const idx = state.photos.findIndex((p) => p.id === selectedId);
+        if (idx >= 0) deletePhotoAt(idx);
+      });
+      photoQueueEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn || state.isRecording) return;
+        const idx = Number(btn.dataset.idx);
+        const action = btn.dataset.action;
+        if (action === 'place' && Date.now() - justReordered < 400) return;
+        if (action === 'place') {
+          openPlacement(idx);
+          return;
+        }
+
+        if (action === 'delete') {
+          const [removed] = state.photos.splice(idx, 1);
+          if (state.photos.length < 2) setPlaying(false);
+          showToast(`${idx + 1}번 사진을 뺐습니다`, 'info', {
+            label: '되돌리기',
+            onClick: () => {
+              state.photos.splice(Math.min(idx, state.photos.length), 0, removed);
+              state.elapsed = Math.min(state.elapsed, getTotalDuration());
+              renderPhotoQueue();
+              renderFrame();
+              updateMusicMeta();
+              saveSoon();
+            },
+          });
+        } else if (action === 'left' && idx > 0) {
+          [state.photos[idx - 1], state.photos[idx]] = [state.photos[idx], state.photos[idx - 1]];
+        } else if (action === 'right' && idx < state.photos.length - 1) {
+          [state.photos[idx + 1], state.photos[idx]] = [state.photos[idx], state.photos[idx + 1]];
+        }
+
+        state.elapsed = Math.min(state.elapsed, getTotalDuration());
+        renderPhotoQueue();
+        renderFrame();
+        updateMusicMeta();
+        resyncMusic();
+      });
+
+
+      // ---- Reorder photos by reorder and drop ----
+      // Mouse: press and move. Touch: hold ~0.3s, then reorder (a quick swipe still scrolls the row).
+      let reorder = null;
+      let pressTimer = null;
+      let press = null;
+
+      function cardFrom(target) {
+        if (!target || target.closest('button')) return null;
+        const card = target.closest('.ph');
+        return card && photoQueueEl.contains(card) ? card : null;
+      }
+
+      function startReorder(card, x, y) {
+        const r = card.getBoundingClientRect();
+        const ghost = card.cloneNode(true);
+        ghost.classList.add('ph-ghost');
+        ghost.style.width = `${r.width}px`;
+        ghost.style.left = `${r.left}px`;
+        ghost.style.top = `${r.top}px`;
+        document.body.appendChild(ghost);
+        card.classList.add('ph-dragging');
+        photoQueueEl.classList.add('reordering');
+        reorder = { card, ghost, dx: x - r.left, dy: y - r.top };
+        try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {}
+      }
+
+      function moveReorder(x, y) {
+        if (!reorder) return;
+        reorder.ghost.style.left = `${x - reorder.dx}px`;
+        reorder.ghost.style.top = `${y - reorder.dy}px`;
+        const others = Array.from(photoQueueEl.children).filter((c) => c !== reorder.card);
+        let before = null;
+        for (const c of others) {
+          const r = c.getBoundingClientRect();
+          if (x < r.left + r.width / 2) { before = c; break; }
+        }
+        if (before) {
+          if (reorder.card.nextElementSibling !== before) photoQueueEl.insertBefore(reorder.card, before);
+        } else if (photoQueueEl.lastElementChild !== reorder.card) {
+          photoQueueEl.appendChild(reorder.card);
+        }
+        const scroller = document.getElementById('queue-row');
+        const qr = scroller.getBoundingClientRect();
+        if (x < qr.left + 40) scroller.scrollLeft -= 10;
+        else if (x > qr.right - 40) scroller.scrollLeft += 10;
+      }
+
+      function endReorder() {
+        if (!reorder) return;
+        justReordered = Date.now();
+        const order = Array.from(photoQueueEl.children).map((c) => Number(c.dataset.idx));
+        reorder.ghost.remove();
+        reorder.card.classList.remove('ph-dragging');
+        photoQueueEl.classList.remove('reordering');
+        reorder = null;
+        const changed = order.some((v, i) => v !== i);
+        if (changed) {
+          state.photos = order.map((i) => state.photos[i]);
+          state.elapsed = Math.min(state.elapsed, getTotalDuration());
+          renderFrame();
+          updateMusicMeta();
+          saveSoon();
+          resyncMusic();
+        }
+        renderPhotoQueue();
+      }
+
+      function cancelReorderPress() {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+        press = null;
+      }
+
+      // Mouse
+      photoQueueEl.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse' || e.button !== 0 || state.isRecording) return;
+        const card = cardFrom(e.target);
+        if (!card) return;
+        press = { card, x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        if (reorder) { moveReorder(e.clientX, e.clientY); return; }
+        if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 5) {
+          startReorder(press.card, press.x, press.y);
+          press = null;
+          moveReorder(e.clientX, e.clientY);
+        }
+      });
+      window.addEventListener('pointerup', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        press = null;
+        endReorder();
+      });
+
+      // Touch
+      photoQueueEl.addEventListener('touchstart', (e) => {
+        if (state.isRecording || e.touches.length !== 1) return;
+        const card = cardFrom(e.target);
+        if (!card) return;
+        const t = e.touches[0];
+        press = { card, x: t.clientX, y: t.clientY };
+        pressTimer = setTimeout(() => {
+          if (!press) return;
+          startReorder(press.card, press.x, press.y);
+          press = null;
+        }, 280);
+      }, { passive: true });
+      photoQueueEl.addEventListener('touchmove', (e) => {
+        const t = e.touches[0];
+        if (reorder) {
+          e.preventDefault(); // keep the row from scrolling while dragging
+          moveReorder(t.clientX, t.clientY);
+          return;
+        }
+        if (press && Math.hypot(t.clientX - press.x, t.clientY - press.y) > 8) cancelReorderPress(); // it's a scroll
+      }, { passive: false });
+      const touchEnd = () => { cancelReorderPress(); endReorder(); };
+      photoQueueEl.addEventListener('touchend', touchEnd);
+      photoQueueEl.addEventListener('touchcancel', touchEnd);
+      photoQueueEl.addEventListener('contextmenu', (e) => { if (cardFrom(e.target)) e.preventDefault(); });
+
+      btnLoadDemo.addEventListener('click', () => {
+        if (state.isRecording) return;
+        state.photos = createDemoSlides();
+        state.isDemo = true;
+        state.elapsed = 0;
+        renderPhotoQueue();
+        renderFrame();
+        showToast('예시 사진으로 돌아갔습니다', 'info');
+      });
+
+      // Text Controls
+      function syncTextSub() {
+        const sub = document.getElementById('text-sub');
+        sub.classList.toggle('closed', !state.showText);
+        sub.setAttribute('aria-hidden', state.showText ? 'false' : 'true');
+        sub.querySelectorAll('input, button').forEach((el) => { el.tabIndex = state.showText ? 0 : -1; });
+      }
+      document.getElementById('toggle-text').addEventListener('change', (e) => {
+        state.showText = e.target.checked;
+        syncTextSub();
+        renderFrame();
+      });
+      document.getElementById('input-left-text').addEventListener('input', (e) => {
+        state.leftText = e.target.value;
+        renderFrame();
+      });
+      document.getElementById('input-right-text').addEventListener('input', (e) => {
+        state.rightText = e.target.value;
+        renderFrame();
+      });
+
+      // Font Picker
+      const fontButtonsEl = document.getElementById('font-buttons');
+      function renderFontButtons() {
+        fontButtonsEl.innerHTML = '';
+        FONT_PRESETS.forEach((f) => {
+          const b = document.createElement('button');
+          const active = f.key === state.fontKey;
+          b.className = active ? 'chip on' : 'chip';
+          b.style.fontFamily = f.family;
+          b.style.fontStyle = f.style || 'normal';
+          b.style.fontSize = `${Math.round(16 * Math.min(f.scale, 1.3))}px`;
+          b.style.fontWeight = f.weight;
+          if (f.tracking) b.style.letterSpacing = `${f.tracking}em`;
+          if (f.bleed) b.style.textShadow = '0 0 1.5px currentColor';
+          b.textContent = f.label;
+          b.addEventListener('click', () => {
+            state.fontKey = f.key;
+            const keep = fontButtonsEl.scrollLeft;
+            renderFontButtons();
+            fontButtonsEl.scrollLeft = keep;
+            const on = fontButtonsEl.querySelector('.chip.on');
+            if (on) on.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            const spec = `${f.style} ${f.weight} 40px ${f.family}`.trim();
+            if (document.fonts && document.fonts.load) {
+              document.fonts.load(spec, state.leftText + state.rightText).then(renderFrame, renderFrame);
+            }
+            renderFrame();
+          });
+          fontButtonsEl.appendChild(b);
+        });
+      }
+      renderFontButtons();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderFrame());
+
+      // Background Music UI
+      const musicInput = document.getElementById('music-input');
+      const musicDrop = document.getElementById('music-drop');
+      const musicName = document.getElementById('music-name');
+      const musicMeta = document.getElementById('music-meta');
+      const musicControls = document.getElementById('music-controls');
+      const btnMusicRemove = document.getElementById('btn-music-remove');
+      const sliderMusicOffset = document.getElementById('slider-music-offset');
+      const musicOffsetValue = document.getElementById('music-offset-value');
+      const sliderMusicVolume = document.getElementById('slider-music-volume');
+      const musicVolumeValue = document.getElementById('music-volume-value');
+
+      function updateMusicMeta() {
+        if (!audio.buffer) return;
+        const videoLen = getTotalDuration();
+        const left = audio.buffer.duration - audio.offset;
+        musicMeta.textContent = left < videoLen
+          ? `곡 ${formatTime(audio.buffer.duration)} · 영상보다 곡이 먼저 끝납니다`
+          : `곡 ${formatTime(audio.buffer.duration)} · 영상에는 ${videoLen.toFixed(1)}초만 들어갑니다`;
+      }
+
+      function renderMusicUI() {
+        const has = !!audio.buffer;
+        musicControls.classList.toggle('hidden', !has);
+        musicControls.classList.toggle('flex', has);
+        btnMusicRemove.classList.toggle('hidden', !has);
+        if (has) {
+          musicName.textContent = audio.name;
+          sliderMusicOffset.max = Math.max(0, audio.buffer.duration - 1).toFixed(1);
+          sliderMusicOffset.value = audio.offset;
+          musicOffsetValue.textContent = formatTime(audio.offset);
+          updateMusicMeta();
+        } else {
+          musicName.textContent = '음악 파일 고르기';
+          musicMeta.textContent = '';
+        }
+      }
+
+      async function loadMusic(file, opts = {}) {
+        if (!file) return;
+        if (state.isRecording) return;
+        const ac = ensureAudioCtx();
+        if (!ac) {
+          showToast('이 브라우저에서는 음악을 넣을 수 없습니다', 'error');
+          return;
+        }
+        musicName.textContent = '불러오는 중...';
+        try {
+          const buf = await file.arrayBuffer();
+          const decoded = await new Promise((resolve, reject) => {
+            const p = ac.decodeAudioData(buf, resolve, reject);
+            if (p && p.then) p.then(resolve, reject);
+          });
+          stopMusic();
+          audio.buffer = decoded;
+          audio.name = opts.name || file.name || '음악';
+          audio.offset = Math.max(0, Math.min(Number(opts.offset) || 0, Math.max(0, decoded.duration - 1)));
+          renderMusicUI();
+          resyncMusic();
+          if (!opts.restoring) {
+            kvSet('music', { blob: file, name: audio.name }).catch(() => {});
+            saveSoon();
+            showToast('음악을 넣었습니다', 'success');
+          }
+        } catch (err) {
+          console.error(err);
+          renderMusicUI();
+          showToast('이 파일은 열 수 없습니다. MP3로 시도해주십시오', 'error');
+        }
+      }
+
+      musicInput.addEventListener('change', (e) => {
+        loadMusic(e.target.files[0]);
+        musicInput.value = '';
+      });
+      musicDrop.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        musicDrop.classList.add('drag');
+      });
+      musicDrop.addEventListener('dragleave', () => {
+        musicDrop.classList.remove('drag');
+      });
+      musicDrop.addEventListener('drop', (e) => {
+        e.preventDefault();
+        musicDrop.classList.remove('drag');
+        const f = Array.from(e.dataTransfer.files).find((x) => x.type.startsWith('audio/') || /\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(x.name));
+        if (f) loadMusic(f);
+        else showToast('음악 파일만 넣을 수 있습니다', 'warn');
+      });
+      btnMusicRemove.addEventListener('click', () => {
+        if (state.isRecording) return;
+        stopMusic();
+        audio.buffer = null;
+        audio.name = '';
+        renderMusicUI();
+        kvDel('music').catch(() => {});
+      });
+      sliderMusicOffset.addEventListener('input', () => {
+        if (state.isRecording) return;
+        audio.offset = Number(sliderMusicOffset.value);
+        musicOffsetValue.textContent = formatTime(audio.offset);
+        updateMusicMeta();
+      });
+      sliderMusicOffset.addEventListener('change', resyncMusic);
+      sliderMusicVolume.addEventListener('input', () => {
+        audio.volume = Number(sliderMusicVolume.value);
+        musicVolumeValue.textContent = `${Math.round(audio.volume * 100)}%`;
+        if (audio.volGain) audio.volGain.gain.value = audio.volume;
+      });
+      document.getElementById('toggle-music-fade').addEventListener('change', (e) => {
+        audio.fadeOut = e.target.checked;
+        resyncMusic();
+      });
+
+      // Placement Editor
+      const placeModal = document.getElementById('place-modal');
+      const placeStage = document.getElementById('place-stage');
+      const placeBg = document.getElementById('place-bg');
+      const placeInner = document.getElementById('place-inner');
+      const placeBox = document.getElementById('place-box');
+      const placeSize = document.getElementById('place-size');
+      const placeSizeValue = document.getElementById('place-size-value');
+      const placeDesc = document.getElementById('place-desc');
+      let placeTarget = null; // photo whose nestRect we edit (the previous photo)
+      const EDGE = 0.02;
+
+      function clampRect(r) {
+        r.s = Math.max(0.18, Math.min(0.45, r.s));
+        r.x = Math.max(EDGE, Math.min(1 - EDGE - r.s, r.x));
+        r.y = Math.max(EDGE, Math.min(1 - EDGE - r.s, r.y));
+        return r;
+      }
+
+      function drawPlaceBox() {
+        if (!placeTarget) return;
+        const r = placeTarget.nestRect;
+        placeBox.style.left = `${r.x * 100}%`;
+        placeBox.style.top = `${r.y * 100}%`;
+        placeBox.style.width = `${r.s * 100}%`;
+        placeBox.style.height = `${r.s * 100}%`;
+        placeSize.value = r.s;
+        placeSizeValue.textContent = `${Math.round(r.s * 100)}%`;
+      }
+
+      function openPlacement(idx) {
+        const inner = state.photos[idx];
+        const outer = state.photos[idx + 1];
+        if (!outer || !inner) return;
+        placeTarget = inner;
+        clampRect(inner.nestRect);
+        const ratio = canvas.width / canvas.height;
+        placeStage.style.aspectRatio = `${canvas.width} / ${canvas.height}`;
+        placeStage.style.maxWidth = `calc(50vh * ${ratio})`;
+        placeBg.src = outer.thumbUrl;
+        placeInner.src = inner.thumbUrl;
+        placeDesc.textContent = `${idx + 2}번 사진 위에 놓입니다. 끌거나 눌러서 옮깁니다`;
+        drawPlaceBox();
+        placeModal.classList.remove('hidden');
+        placeModal.classList.add('flex');
+      }
+
+      function closePlacement() {
+        placeModal.classList.add('hidden');
+        placeModal.classList.remove('flex');
+        placeTarget = null;
+      }
+
+      let dragStart = null;
+      placeBox.addEventListener('pointerdown', (e) => {
+        if (!placeTarget) return;
+        e.preventDefault();
+        placeBox.setPointerCapture(e.pointerId);
+        dragStart = { px: e.clientX, py: e.clientY, x: placeTarget.nestRect.x, y: placeTarget.nestRect.y };
+      });
+      placeBox.addEventListener('pointermove', (e) => {
+        if (!dragStart || !placeTarget) return;
+        const rect = placeStage.getBoundingClientRect();
+        const r = placeTarget.nestRect;
+        r.x = dragStart.x + (e.clientX - dragStart.px) / rect.width;
+        r.y = dragStart.y + (e.clientY - dragStart.py) / rect.height;
+        clampRect(r);
+        drawPlaceBox();
+        renderFrame();
+      });
+      const endDrag = () => { dragStart = null; saveSoon(); };
+      placeBox.addEventListener('pointerup', endDrag);
+      placeBox.addEventListener('pointercancel', endDrag);
+
+      // Tap anywhere on the photo to move the box there (centered on the tap)
+      placeStage.addEventListener('pointerdown', (e) => {
+        if (!placeTarget || e.target === placeBox || placeBox.contains(e.target)) return;
+        const rect = placeStage.getBoundingClientRect();
+        const r = placeTarget.nestRect;
+        r.x = (e.clientX - rect.left) / rect.width - r.s / 2;
+        r.y = (e.clientY - rect.top) / rect.height - r.s / 2;
+        clampRect(r);
+        drawPlaceBox();
+        renderFrame();
+      });
+
+      placeSize.addEventListener('input', () => {
+        if (!placeTarget) return;
+        const r = placeTarget.nestRect;
+        const cx = r.x + r.s / 2;
+        const cy = r.y + r.s / 2;
+        r.s = Number(placeSize.value);
+        r.x = cx - r.s / 2;
+        r.y = cy - r.s / 2;
+        clampRect(r);
+        drawPlaceBox();
+        renderFrame();
+      });
+
+      document.getElementById('place-close').addEventListener('click', closePlacement);
+      placeModal.addEventListener('click', (e) => { if (e.target === placeModal) closePlacement(); });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (placeTarget) closePlacement();
+        closeExportSheetIfOpen();
+      });
+      function closeExportSheetIfOpen() {
+        const m = document.getElementById('export-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      // Text size
+      function setTextSize(k) {
+        state.textSize = k;
+        document.querySelectorAll('.size-btn').forEach((b) => b.classList.toggle('on', b.dataset.size === k));
+        renderFrame();
+      }
+      document.querySelectorAll('.size-btn').forEach((b) => b.addEventListener('click', () => setTextSize(b.dataset.size)));
+
+      // Color Picker
+      const colorButtonsEl = document.getElementById('color-buttons');
+      function renderColorButtons() {
+        colorButtonsEl.innerHTML = '';
+        COLOR_PRESETS.forEach((c) => {
+          const b = document.createElement('button');
+          const active = c.key === state.textColor;
+          b.className = active ? 'sw on' : 'sw';
+          b.setAttribute('aria-label', `텍스트 색 ${c.label}`);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          const dot = document.createElement('i');
+          dot.style.background = c.key;
+          b.appendChild(dot);
+          b.title = c.label;
+          b.addEventListener('click', () => {
+            state.textColor = c.key;
+            renderColorButtons();
+            renderFrame();
+          });
+          colorButtonsEl.appendChild(b);
+        });
+      }
+      renderColorButtons();
+
+      // Motion & Film Controls
+      const sliderDuration = document.getElementById('slider-duration');
+      const durationValue = document.getElementById('duration-value');
+      const fpsValue = document.getElementById('fps-value');
+
+      function setStopMotionFps(fps) {
+        state.stopMotionFps = fps;
+        if (fpsValue) fpsValue.textContent = `${fps} FPS`;
+        const fpsField = document.getElementById('fps-buttons').closest('.field');
+        if (fpsField) fpsField.hidden = fps === 60; // '부드럽게' runs at 60 internally, no frame choice
+        document.querySelectorAll('.fps-btn').forEach((btn) => {
+          const active = Number(btn.dataset.fps) === fps;
+          btn.classList.toggle('on', active);
+        });
+        renderFrame();
+      }
+
+      sliderDuration.addEventListener('input', (e) => {
+        state.durationPerSlide = Number(e.target.value);
+        durationValue.textContent = `${state.durationPerSlide.toFixed(1)}초`;
+        renderFrame();
+        resyncMusic();
+        updateMusicMeta();
+      });
+
+      document.querySelectorAll('.motion-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.motionStyle = btn.dataset.motion;
+          document.querySelectorAll('.motion-btn').forEach((b) => {
+            const active = b.dataset.motion === state.motionStyle;
+            b.classList.toggle('on', active);
+          });
+          // Auto-adjust FPS sensibly when switching between smooth and stop-motion modes
+          if (state.motionStyle === 'smooth' && state.stopMotionFps < 60) {
+            setStopMotionFps(60);
+          } else if (state.motionStyle !== 'smooth' && state.stopMotionFps === 60) {
+            setStopMotionFps(6);
+          } else {
+            renderFrame();
+          }
+        });
+      });
+
+      document.querySelectorAll('.fps-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setStopMotionFps(Number(btn.dataset.fps));
+        });
+      });
+
+      document.getElementById('toggle-jitter').addEventListener('change', (e) => {
+        state.filmJitter = e.target.checked;
+        renderFrame();
+      });
+      document.getElementById('toggle-grain').addEventListener('change', (e) => {
+        state.filmGrain = e.target.checked;
+        renderFrame();
+      });
+      document.getElementById('toggle-vintage').addEventListener('change', (e) => {
+        state.vintageTone = e.target.checked;
+        renderFrame();
+      });
+
+      // =========================================================================
+      // 10. Initialization
+      // =========================================================================
+      function applySettings(st) {
+        if (!st) return;
+        if (ASPECT_PRESETS[st.ratio]) applyAspectRatio(st.ratio);
+        if (typeof st.showText === 'boolean') {
+          state.showText = st.showText;
+          document.getElementById('toggle-text').checked = st.showText;
+          syncTextSub();
+        }
+        if (typeof st.leftText === 'string') {
+          state.leftText = st.leftText;
+          document.getElementById('input-left-text').value = st.leftText;
+        }
+        if (typeof st.rightText === 'string') {
+          state.rightText = st.rightText;
+          document.getElementById('input-right-text').value = st.rightText;
+        }
+        const fp = FONT_PRESETS.find((f) => f.key === st.fontKey);
+        if (fp) {
+          state.fontKey = fp.key;
+          renderFontButtons();
+          if (document.fonts && document.fonts.load) {
+            document.fonts.load(`${fp.style} ${fp.weight} 40px ${fp.family}`.trim()).then(() => renderFrame(), () => {});
+          }
+        }
+        if (['s', 'm', 'l'].includes(st.textSize)) setTextSize(st.textSize);
+        if (COLOR_PRESETS.some((c) => c.key === st.textColor)) {
+          state.textColor = st.textColor;
+          renderColorButtons();
+        }
+        if (Number(st.durationPerSlide) >= 0.6 && Number(st.durationPerSlide) <= 3) {
+          state.durationPerSlide = Number(st.durationPerSlide);
+          sliderDuration.value = state.durationPerSlide;
+          durationValue.textContent = `${state.durationPerSlide.toFixed(1)}초`;
+        }
+        if (['rhythmic', 'steady', 'smooth'].includes(st.motionStyle)) {
+          state.motionStyle = st.motionStyle;
+          document.querySelectorAll('.motion-btn').forEach((b) => b.classList.toggle('on', b.dataset.motion === st.motionStyle));
+        }
+        if ([4, 6, 8, 12, 60].includes(Number(st.stopMotionFps))) setStopMotionFps(Number(st.stopMotionFps));
+        [['filmJitter', 'toggle-jitter'], ['filmGrain', 'toggle-grain'], ['vintageTone', 'toggle-vintage']].forEach(([k, id]) => {
+          if (typeof st[k] === 'boolean') {
+            state[k] = st[k];
+            document.getElementById(id).checked = st[k];
+          }
+        });
+        if (st.music) {
+          if (Number.isFinite(Number(st.music.volume))) {
+            audio.volume = Math.max(0, Math.min(1, Number(st.music.volume)));
+            sliderMusicVolume.value = audio.volume;
+            musicVolumeValue.textContent = `${Math.round(audio.volume * 100)}%`;
+          }
+          if (typeof st.music.fadeOut === 'boolean') {
+            audio.fadeOut = st.music.fadeOut;
+            document.getElementById('toggle-music-fade').checked = st.music.fadeOut;
+          }
+        }
+      }
+
+      function loadImageFromBlob(blob) {
+        const url = URL.createObjectURL(blob);
+        return new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve({ img: image, url });
+          image.onerror = reject;
+          image.src = url;
+        });
+      }
+
+      async function startOver() {
+        try { await kvClear(); } catch (e) {}
+        location.reload();
+      }
+
+      async function restoreSaved() {
+        let settings = null, list = null, music = null;
+        try {
+          [settings, list, music] = await Promise.all([kvGet('settings'), kvGet('photos'), kvGet('music')]);
+        } catch (e) {
+          restoring = false;
+          return;
+        }
+        let restored = false;
+        try {
+          applySettings(settings);
+          if (Array.isArray(list) && list.length) {
+            const photos = [];
+            for (const it of list) {
+              const blob = await kvGet('img:' + it.id).catch(() => null);
+              if (!blob) continue;
+              try {
+                const { img, url } = await loadImageFromBlob(blob);
+                photos.push({ id: it.id, name: it.name, img, thumbUrl: url, nestRect: { ...it.nestRect } });
+              } catch (e) {}
+            }
+            if (photos.length) {
+              state.photos = photos;
+              state.isDemo = false;
+              restored = true;
+            }
+          }
+          if (music && music.blob) {
+            await loadMusic(music.blob, { restoring: true, name: music.name, offset: settings && settings.music ? settings.music.offset : 0 });
+            if (audio.buffer) restored = true;
+          }
+          // clean up pictures that are no longer used
+          const keep = new Set((Array.isArray(list) ? list : []).map((it) => 'img:' + it.id));
+          const keys = await kvKeys().catch(() => []);
+          keys.filter((k) => String(k).startsWith('img:') && !keep.has(k)).forEach((k) => kvDel(k).catch(() => {}));
+        } finally {
+          restoring = false;
+        }
+        state.elapsed = 0;
+        renderPhotoQueue();
+        renderFrame();
+        updateMusicMeta();
+        if (restored) {
+          showToast('지난번 작업을 불러왔습니다', 'info', { label: '새로 시작', onClick: startOver });
+        }
+      }
+
+      // Save after any change the person makes
+      ['input', 'change', 'click', 'pointerup'].forEach((ev) => document.addEventListener(ev, saveSoon));
+
+      window.addEventListener('load', () => {
+        state.photos = createDemoSlides();
+        applyAspectRatio('4:3');
+        renderPhotoQueue();
+        renderFrame();
+        requestAnimationFrame(tick);
+        restoreSaved();
+      });
+    })();
+  </script>
+</body>
+</html>
