@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ratio="9:16">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -259,9 +259,9 @@
 
     <section class="left">
       <div class="seg ratio-seg" id="aspect-buttons" role="group" aria-label="화면 비율">
-        <button data-ratio="9:16" class="ratio-btn">9:16</button>
+        <button data-ratio="9:16" class="ratio-btn on">9:16</button>
         <button data-ratio="3:4" class="ratio-btn">3:4</button>
-        <button data-ratio="4:3" class="ratio-btn on">4:3</button>
+        <button data-ratio="4:3" class="ratio-btn">4:3</button>
         <button data-ratio="1:1" class="ratio-btn">1:1</button>
       </div>
       <div id="dock-slot" class="dock-slot">
@@ -755,7 +755,7 @@
       const state = {
         photos: [], // Array of { id, name, img (HTMLImageElement or HTMLCanvasElement), thumbUrl, nestRect: {x, y, s} }
         isDemo: true,
-        aspectRatio: '4:3',
+        aspectRatio: '9:16',
         isPlaying: false,
         isRecording: false,
         durationPerSlide: 1.5, // seconds
@@ -2805,7 +2805,7 @@
 
       window.addEventListener('load', () => {
         state.photos = createDemoSlides();
-        applyAspectRatio('4:3');
+        applyAspectRatio('9:16');
         renderPhotoQueue();
         renderFrame();
         requestAnimationFrame(tick);
