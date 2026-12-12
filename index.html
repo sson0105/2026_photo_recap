@@ -80,6 +80,11 @@
     .toast.success::before { content: '✓'; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: var(--brand); color: #151412; font-size: 11px; font-weight: 800; vertical-align: -3px; }
     .toast.warn:has(.toast-act)::before { margin-right: -6px; } /* flex gap already spaces it */
     .toast, .toast-act { font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; }
+    /* light toast: stands out on the dark page */
+    .toast { background: #f2f2f3; color: #151412; box-shadow: 0 10px 30px rgba(0,0,0,.45); font-weight: 600; }
+    .toast.success::before { background: #151412; color: #e3ffab; }
+    .toast .toast-act { color: #6b4ee0; }
+    .toast .toast-act:hover { background: rgba(0,0,0,.06); }
     .toast.out { opacity: 0; transform: translateY(8px); }
     .toast:has(.toast-act) { pointer-events: auto; display: flex; align-items: center; gap: 14px; padding-right: 12px; }
     .toast-act { flex: none; color: var(--brand); font-weight: 700; font-size: 15px; padding: 6px 8px; border-radius: 8px; }
