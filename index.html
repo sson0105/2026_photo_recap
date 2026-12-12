@@ -720,7 +720,7 @@
       // =========================================================================
       const ASPECT_PRESETS = {
         '4:3': { width: 960, height: 720 },
-        '9:16': { width: 720, height: 1280 },
+        '9:16': { width: 1080, height: 1920 },
         '3:4': { width: 810, height: 1080 },
         '1:1': { width: 900, height: 900 },
       };
@@ -1536,9 +1536,18 @@
             startMusic();
           }
 
-          renderFrame();
+          // Stop-motion: the picture only changes once per step, so skip identical redraws
+          const t = Math.min(state.elapsed, totalDur);
+          const key = state.stopMotionFps < 60 ? Math.floor(t * state.stopMotionFps) : t;
+          if (key !== lastDrawnKey || (state.isRecording && !recTrack)) {
+            lastDrawnKey = key;
+            renderFrame();
+          }
+          if (state.isRecording && recTrack) { try { recTrack.requestFrame(); } catch (e) {} }
         }
       }
+      let lastDrawnKey = null;
+      let recTrack = null;
 
       function setPlaying(playing) {
         if (playing && state.photos.length < 2) {
@@ -1601,7 +1610,14 @@
           chosenExt = ext;
           recordedChunks = [];
 
-          const stream = canvas.captureStream(30);
+          // manual frames: we push one per tick, so the canvas only has to be redrawn when the picture changes
+          let stream = canvas.captureStream(0);
+          recTrack = stream.getVideoTracks()[0];
+          if (!recTrack || typeof recTrack.requestFrame !== 'function') {
+            stream.getTracks().forEach((t) => t.stop());
+            stream = canvas.captureStream(30);
+            recTrack = null;
+          }
           if (withAudio) {
             const ac = ensureAudioCtx();
             if (ac && ac.createMediaStreamDestination) {
@@ -1614,8 +1630,8 @@
             }
           }
           const options = mime
-            ? { mimeType: mime, videoBitsPerSecond: 8000000 }
-            : { videoBitsPerSecond: 8000000 };
+            ? { mimeType: mime, videoBitsPerSecond: canvas.width * canvas.height > 1500000 ? 12000000 : 8000000 }
+            : { videoBitsPerSecond: canvas.width * canvas.height > 1500000 ? 12000000 : 8000000 };
 
           mediaRecorder = new MediaRecorder(stream, options);
           mediaRecorder.ondataavailable = (e) => {
@@ -1749,7 +1765,7 @@
       // Phone photos are huge (12MP+). Drawing them every frame makes playback and
       // recording stutter, so keep a copy just big enough for the video (max 1600px).
       function downscaleImage(img) {
-        const MAX = 1600;
+        const MAX = 2048;
         const iw = img.naturalWidth || img.width;
         const ih = img.naturalHeight || img.height;
         const k = Math.min(1, MAX / Math.max(iw, ih));
