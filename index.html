@@ -1839,7 +1839,7 @@
           if (btn.dataset.ratio === state.aspectRatio) return;
           applyAspectRatio(btn.dataset.ratio);
           if (!state.isDemo && state.photos.length > 1) {
-            showToast('비율이 바뀌면 잘리는 곳도 달라집니다. 위치를 한 번 확인해주십시오', 'info');
+            showToast('사진 위치를 다시 확인해주십시오', 'info');
           }
         });
       });
