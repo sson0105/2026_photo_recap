@@ -2260,20 +2260,29 @@
       photoQueueEl.addEventListener('touchcancel', touchEnd);
       photoQueueEl.addEventListener('contextmenu', (e) => { if (cardFrom(e.target)) e.preventDefault(); });
 
+      // switch right away, keep the user's photos so the toast can bring them back
       btnLoadDemo.addEventListener('click', () => {
         if (state.isRecording) return;
-        // ask once first: this throws away every photo the user added
-        showToast('내 사진이 모두 사라집니다', 'warn', { label: '예시로 바꾸기', onClick: backToDemo });
-      });
-      function backToDemo() {
-        if (state.isRecording) return;
+        const prev = { photos: state.photos, elapsed: state.elapsed };
         state.photos = createDemoSlides();
         state.isDemo = true;
         state.elapsed = 0;
         renderPhotoQueue();
         renderFrame();
-        showToast('예시 사진으로 돌아갔습니다', 'info');
-      }
+        saveSoon();
+        showToast('예시 사진으로 바꿨습니다', 'info', {
+          label: '취소',
+          onClick: () => {
+            if (state.isRecording) return;
+            state.photos = prev.photos;
+            state.isDemo = false;
+            state.elapsed = Math.min(prev.elapsed, state.photos.length * state.durationPerSlide);
+            renderPhotoQueue();
+            renderFrame();
+            saveSoon();
+          },
+        });
+      });
 
       // Text Controls
       function syncTextSub() {
