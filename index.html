@@ -75,9 +75,10 @@
   <style>
     .toasts { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
     .toast { background: rgba(25,31,40,.94); color: #fff; font-size: 15px; font-weight: 500; padding: 13px 20px; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.18); transition: opacity .3s, transform .3s; text-align: center; }
-    .toast.warn::before { content: '!'; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: #ffc342; color: #191f28; font-size: 12px; font-weight: 800; vertical-align: -3px; }
+    .toast.warn::before { content: ''; display: inline-block; flex: none; width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Cpath%20fill%3D%22%23a788fa%22%20fill-rule%3D%22evenodd%22%20d%3D%22M256%2013a243%20243%200%201%200%200%20486a243%20243%200%201%200%200-486z%20M232%20118h48c11.5%200%2020%209.6%2019%2021l-11%20130c-.8%209.7-8.9%2017-18.6%2017h-28.8c-9.7%200-17.8-7.3-18.6-17l-11-130c-1-11.4%207.5-21%2019-21z%20M256%20331a31%2031%200%201%200%200%2062a31%2031%200%201%200%200-62z%22/%3E%3C/svg%3E") center / contain no-repeat; }
     .toast.error::before { content: '!'; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: var(--red); color: #fff; font-size: 12px; font-weight: 800; vertical-align: -3px; }
     .toast.success::before { content: '✓'; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: var(--brand); color: #151412; font-size: 11px; font-weight: 800; vertical-align: -3px; }
+    .toast.warn:has(.toast-act)::before { margin-right: -6px; } /* flex gap already spaces it */
     .toast.out { opacity: 0; transform: translateY(8px); }
     .toast:has(.toast-act) { pointer-events: auto; display: flex; align-items: center; gap: 14px; padding-right: 12px; }
     .toast-act { flex: none; color: var(--brand); font-weight: 700; font-size: 15px; padding: 6px 8px; border-radius: 8px; }
