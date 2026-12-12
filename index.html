@@ -1875,7 +1875,7 @@
           if (btn.dataset.ratio === state.aspectRatio) return;
           applyAspectRatio(btn.dataset.ratio);
           if (!state.isDemo && state.photos.length > 1) {
-            showToast('사진 위치를 다시 확인해주십시오', 'info');
+            showToast('비율에 맞게 사진 위치를 조정해주십시오', 'info');
           }
         });
       });
