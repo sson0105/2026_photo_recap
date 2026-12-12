@@ -296,7 +296,7 @@
       <div class="cta-bar">
         <button id="btn-export" class="cta">
           <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
-          <span id="export-btn-label">영상으로 저장하기</span>
+          <span id="export-btn-label">영상 저장하기</span>
         </button>
       </div>
     </section>
@@ -1662,7 +1662,7 @@
           state.isRecording = false;
           document.body.classList.remove('recording');
           btnExport.disabled = false;
-          exportBtnLabel.textContent = '영상으로 저장하기';
+          exportBtnLabel.textContent = '영상 저장하기';
           recordingOverlay.classList.add('hidden');
           showToast('녹화를 시작하지 못했습니다. 다시 시도해주십시오', 'error');
         }
@@ -1673,7 +1673,7 @@
         document.body.classList.remove('recording');
         setPlaying(false);
         btnExport.disabled = false;
-        exportBtnLabel.textContent = '영상으로 저장하기';
+        exportBtnLabel.textContent = '영상 저장하기';
         recordingOverlay.classList.add('hidden');
         if (mediaRecorder && mediaRecorder.state !== 'inactive') {
           mediaRecorder.stop();
