@@ -348,10 +348,10 @@
       .add-txt { display: none; }
       .queue-row.is-demo .add-txt { display: grid; }
       .ph-demo { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; font-weight: 700; }
-      .queue-head:has(#photo-count-label:empty):has(#btn-load-demo.hidden) { display: none; }
+      .queue-head:has(#photo-count-label:empty) { display: none; }
       /* no header above the photos: pull the row up so player → photos is a single 24px gap */
-      .card:has(> .queue-head #photo-count-label:empty):has(#btn-load-demo.hidden) { padding-top: 0; }
-      .card:has(> .queue-head #photo-count-label:empty):has(#btn-load-demo.hidden) .queue-row { padding-top: 10px; }
+      .card:has(> .queue-head #photo-count-label:empty) { padding-top: 0; }
+      .card:has(> .queue-head #photo-count-label:empty) .queue-row { padding-top: 10px; }
       .demo-note { flex: 1; display: flex; align-items: center; gap: 8px; padding: 11px 14px; border-radius: 12px; background: var(--fill); color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.4; }
       .demo-note::before { content: ''; flex: none; width: 16px; height: 16px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Cpath%20fill%3D%22%23a788fa%22%20fill-rule%3D%22evenodd%22%20d%3D%22M256%2013a243%20243%200%201%200%200%20486a243%20243%200%201%200%200-486z%20M232%20118h48c11.5%200%2020%209.6%2019%2021l-11%20130c-.8%209.7-8.9%2017-18.6%2017h-28.8c-9.7%200-17.8-7.3-18.6-17l-11-130c-1-11.4%207.5-21%2019-21z%20M256%20331a31%2031%200%201%200%200%2062a31%2031%200%201%200%200-62z%22/%3E%3C/svg%3E") center / contain no-repeat; }
       .queue-head:has(.demo-note) { margin-bottom: 2px; }
@@ -461,7 +461,7 @@
       .inp input { font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; }
       .queue-head .link { font-family: 'NanumSquare Neo', -apple-system, sans-serif; }
       /* back to demo: quiet secondary action, not a lime link */
-      #btn-load-demo { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--fill); color: var(--sub); font-family: 'Pretendard Variable', Pretendard, -apple-system, sans-serif; font-size: 13px; font-weight: 500; text-decoration: none; transition: background .15s, color .15s, transform 160ms cubic-bezier(.23,1,.32,1); }
+      #btn-load-demo { display: inline-flex; margin-top: 14px; align-items: center; gap: 4px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--fill); color: var(--sub); font-family: 'Pretendard Variable', Pretendard, -apple-system, sans-serif; font-size: 13px; font-weight: 500; text-decoration: none; transition: background .15s, color .15s, transform 160ms cubic-bezier(.23,1,.32,1); }
       #btn-load-demo.hidden { display: none; }
       #btn-load-demo:active { transform: scale(.97); }
       @media (hover: hover) and (pointer: fine) { #btn-load-demo:hover { background: var(--fill-hover); color: var(--ink); } }
@@ -487,10 +487,6 @@
       <div class="card">
         <div class="queue-head" id="queue-head">
           <span id="photo-count-label"></span>
-          <div class="qh-right">
-            <button id="btn-load-demo" class="link hidden">예시로 돌아가기</button>
-
-          </div>
         </div>
         <div id="queue-row" class="queue-row">
           <label id="drop-zone" class="add-tile" title="사진 추가">
@@ -513,6 +509,7 @@
           <li>사진 사이 버튼으로 사진의 위치를 바꿀 수 있습니다</li>
           <li>사진을 길게 눌러 끌면 순서를 바꿀 수 있습니다</li>
         </ul>
+        <button id="btn-load-demo" class="hidden" type="button">예시로 돌아가기</button>
       </div>
 
       <!-- Step 2: Text -->
