@@ -83,8 +83,9 @@
     /* light toast: stands out on the dark page */
     .toast { background: #f2f2f3; color: #151412; box-shadow: 0 10px 30px rgba(0,0,0,.45); font-weight: 600; }
     .toast.success::before { background: #151412; color: #e3ffab; }
-    .toast .toast-act { color: #6b4ee0; }
-    .toast .toast-act:hover { background: rgba(0,0,0,.06); }
+    .toast .toast-act { color: #151412; background: #dcdce0; padding: 8px 14px; border-radius: 999px; font-size: 14px; transition: transform 160ms cubic-bezier(.23,1,.32,1), background .15s; }
+    .toast .toast-act:active { transform: scale(.97); }
+    .toast .toast-act:hover { background: #d0d0d5; }
     .toast.out { opacity: 0; transform: translateY(8px); }
     .toast:has(.toast-act) { pointer-events: auto; display: flex; align-items: center; gap: 14px; padding-right: 12px; }
     .toast-act { flex: none; color: var(--brand); font-weight: 700; font-size: 15px; padding: 6px 8px; border-radius: 8px; }
